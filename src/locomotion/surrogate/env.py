@@ -20,6 +20,12 @@ from mujoco import rollout as mj_rollout
 from scipy.spatial import ConvexHull
 
 from locomotion import randomization as rnd
+from locomotion.dynamics import (  # noqa: F401  (re-exported: callers import them from here)
+    JOINT_TYPES,
+    DynamicsRandomization,
+    randomization_overrides,
+)
+from locomotion.dynamics import draw as draw_dynamics
 from locomotion.omniwalk.mdp.actions import emitted_target, executed_action_feature
 from locomotion.omniwalk.mdp.frames import inverse_rotate, rotate
 from locomotion.omniwalk.mdp.loads import SubstepLoads, control_telemetry
@@ -44,7 +50,6 @@ NATIVE_JOINT_NAMES = [
     f"{leg}_{joint}" for joint in ("coxa_yaw", "femur_pitch", "tibia_pitch") for leg in LEGS
 ]
 MAX_JOINT_SPEED = 50.26548245743669
-JOINT_TYPES = ("coxa", "femur", "tibia")  # JOINT_NAMES runs coxa, femur, tibia within each leg
 # A push time that a replica never reaches.
 NEVER = np.iinfo(np.int64).max
 TOE_CAP_LOWER_X = 0.115
@@ -118,112 +123,6 @@ def contact_overrides(items, base=None):
             raise ValueError("Expected a ContactModel FIELD=VALUE, got " + item)
         options[key] = ast.literal_eval(value)
     return replace(ContactModel() if base is None else base, **options)
-
-
-@dataclass(frozen=True)
-class DynamicsRandomization:
-    """Per-episode dynamics draws for sim2real robustness training (design evidence only).
-
-    Each scale field is a closed ``(low, high)`` range on the canonical value, drawn uniformly
-    per episode and replica from a dedicated per-row stream, so draws are independent of batch
-    width, threading and the global torch/numpy generators. With ``randomization=None`` the
-    environment skips every branch below — no draw, no model copy, no extra tensor op — and the
-    trajectory stays bitwise identical to today's. ``action_delay_controls`` is the largest
-    whole-control transport delay a row may draw; ``sag_per_minute`` drains the torque ceiling
-    within an episode toward ``sag_floor``, keeping the drifting term separate from the slow
-    per-episode scales so a later hardware calibration can freeze the slow ones and keep
-    re-estimating the drift. ``joint_friction_nm`` (Coulomb joint friction, Nm) and
-    ``armature_kg_m2`` (reflected rotor inertia) are drawn per episode too, each either one
-    ``(low, high)`` range for every joint or three ranges for the coxa, femur and tibia joints;
-    the leg-stand fit (records/leg_stand_20261109) measured both, and the canonical model has
-    neither. The canonical motor, model and contact files stay untouched: the scales act on this
-    environment's per-replica copies alone.
-    """
-
-    friction_scale: tuple = (1.0, 1.0)
-    mass_scale: tuple = (1.0, 1.0)
-    motor_scale: tuple = (1.0, 1.0)
-    kd_scale: tuple = (1.0, 1.0)
-    action_delay_controls: int = 0
-    sag_per_minute: tuple = (0.0, 0.0)
-    sag_floor: float = 0.8
-    joint_friction_nm: tuple = (0.0, 0.0)
-    armature_kg_m2: tuple = (0.0, 0.0)
-
-    def __post_init__(self):
-        bounds = {
-            "friction_scale": (0.2, 3.0),
-            "mass_scale": (0.5, 1.5),
-            "motor_scale": (0.5, 1.5),
-            # The leg stand measured 0.13-0.37 of the commanded damping (records/leg_stand_20261109).
-            "kd_scale": (0.1, 1.5),
-            "sag_per_minute": (0.0, 0.5),
-        }
-        for name, (least, most) in bounds.items():
-            low, high = (float(value) for value in getattr(self, name))
-            if not (math.isfinite(low) and math.isfinite(high) and low <= high):
-                raise ValueError(name + " needs a finite low <= high range")
-            if low < least or high > most:
-                raise ValueError(f"{name} must stay within ({least}, {most})")
-        low, high = self.delay_range()
-        if not (type(low) is int and type(high) is int and 0 <= low <= high <= 2):
-            raise ValueError(
-                "action_delay_controls is a whole count or (low, high) range of 0 to 2 controls"
-            )
-        if not 0.5 <= self.sag_floor <= 1.0:
-            raise ValueError("sag_floor lies in [0.5, 1]")
-        self.joint_ranges("joint_friction_nm")
-        self.joint_ranges("armature_kg_m2")
-
-    JOINT_BOUNDS = {"joint_friction_nm": (0.0, 1.0), "armature_kg_m2": (0.0, 0.01)}
-
-    def joint_ranges(self, name):
-        """Three closed (low, high) ranges, coxa, femur and tibia, for a per-joint field."""
-        value = getattr(self, name)
-        pairs = value if len(value) == 3 else (value, value, value)
-        least, most = self.JOINT_BOUNDS[name]
-        out = []
-        for pair in pairs:
-            if (
-                not isinstance(pair, (tuple, list))
-                or len(pair) != 2
-                or not all(isinstance(v, (int, float)) for v in pair)
-            ):
-                raise ValueError(f"{name} is one (low, high) range or three, coxa, femur and tibia")
-            low, high = (float(v) for v in pair)
-            if not (math.isfinite(low) and math.isfinite(high) and least <= low <= high <= most):
-                raise ValueError(f"{name} ranges lie within ({least}, {most}) with low <= high")
-            out.append((low, high))
-        return tuple(out)
-
-    def delay_range(self):
-        """The delay draw as a closed (low, high) range; the whole-count form means (0, count)."""
-        value = self.action_delay_controls
-        if type(value) is int:
-            return (0, value)
-        if isinstance(value, (tuple, list)) and len(value) == 2:
-            return (value[0], value[1])
-        return (value, value)
-
-    def field_range(self, name):
-        """The closed (low, high) range of a drawn field, for target scaling and calibration."""
-        if name == "action_delay_controls":
-            low, high = self.delay_range()
-            return (float(low), float(high))
-        low, high = getattr(self, name)
-        return (float(low), float(high))
-
-
-def randomization_overrides(items, base=None):
-    """A ``DynamicsRandomization`` with ``FIELD=VALUE`` overrides; each value is a Python literal."""
-    names = {field.name for field in fields(DynamicsRandomization)}
-    options = {}
-    for item in items:
-        key, separator, value = item.partition("=")
-        if not separator or key not in names:
-            raise ValueError("Expected a DynamicsRandomization FIELD=VALUE, got " + item)
-        options[key] = ast.literal_eval(value)
-    return replace(DynamicsRandomization() if base is None else base, **options)
 
 
 @dataclass(frozen=True)
@@ -1156,60 +1055,33 @@ class SurrogateEnv:
         return assemble_observations(self.history, self.commands, self.previous_action, state)
 
     def _randomize(self, rows):
-        """Redraw the selected rows' dynamics from their dedicated streams (reset path only).
+        """Redraw the selected rows' dynamics (reset path only) and apply them to their models.
 
-        Each draw seeds its own generator from (seed, tag, row, episode), so a row's sequence is
-        reproducible from the run seed and independent of batch width, threading and the global
-        torch and numpy streams.
+        ``locomotion.dynamics.draw`` gives each row's values from its own generator, seeded from
+        (seed, row, episode), so a row's sequence is reproducible from the run seed, independent
+        of batch width, threading and the global streams, and the same on a native replica.
         """
-        r = self.dynamics
         for row in rows:
             row = int(row)
-            rng = np.random.default_rng(
-                (self.cfg.seed, 20811, row, int(self._episode_counter[row]))
-            )
+            d = draw_dynamics(self.dynamics, self.cfg.seed, row, self._episode_counter[row])
             self._episode_counter[row] += 1
-            friction, mass, motor, kd, sag = (
-                float(rng.uniform(low, high))
-                for low, high in (
-                    r.friction_scale,
-                    r.mass_scale,
-                    r.motor_scale,
-                    r.kd_scale,
-                    r.sag_per_minute,
-                )
-            )
-            low_delay, high_delay = r.delay_range()
-            delay = int(rng.integers(low_delay, high_delay + 1)) if high_delay else 0
             model = self._models[row]
-            model.body_mass[:] = self._base_body_mass * mass
-            model.body_inertia[:] = self._base_body_inertia * mass
-            model.geom_friction[:, 0] = self._base_geom_friction[:, 0] * friction
-            self._kd_rows[row] = self.kd * kd
-            self._motor_scale[row] = motor
+            model.body_mass[:] = self._base_body_mass * d.mass_scale
+            model.body_inertia[:] = self._base_body_inertia * d.mass_scale
+            model.geom_friction[:, 0] = self._base_geom_friction[:, 0] * d.friction_scale
+            self._kd_rows[row] = self.kd * d.kd_scale
+            self._motor_scale[row] = d.motor_scale
             self._sag_scale[row] = 1.0
-            self._sag_rate[row] = sag * self.cfg.control_dt / 60.0
+            self._sag_rate[row] = d.sag_per_minute * self.cfg.control_dt / 60.0
             if self._delay_queue is not None:
                 self._delay_queue[row] = 0.0
                 self._delay_fill[row] = 0
-                self._delay_steps[row] = delay
-            draws = self.randomization_draws
-            draws["friction_scale"][row] = friction
-            draws["mass_scale"][row] = mass
-            draws["motor_scale"][row] = motor
-            draws["kd_scale"][row] = kd
-            draws["action_delay_controls"][row] = delay
-            draws["sag_per_minute"][row] = sag
-            # Joint friction and armature draw after every earlier field, so existing randomized
-            # runs keep their draws; zero ranges leave the replica's joints as the canonical model.
-            for field, attribute, key in (
-                ("joint_friction_nm", "dof_frictionloss", "joint_friction_{}_nm"),
-                ("armature_kg_m2", "dof_armature", "armature_{}_kg_m2"),
-            ):
-                values = [float(rng.uniform(low, high)) for low, high in r.joint_ranges(field)]
-                getattr(model, attribute)[self._qvel_columns] = np.tile(values, 6)
-                for kind, value in zip(JOINT_TYPES, values):
-                    draws[key.format(kind)][row] = value
+                self._delay_steps[row] = d.action_delay_controls
+            # Zero joint ranges leave the replica's joints as the canonical model.
+            model.dof_frictionloss[self._qvel_columns] = np.tile(d.joint_friction_nm, 6)
+            model.dof_armature[self._qvel_columns] = np.tile(d.armature_kg_m2, 6)
+            for key, value in d.record().items():
+                self.randomization_draws[key][row] = value
 
     def _randomized_action(self, action):
         """The action the servo sees under the drawn transport delay, advancing the sag drift."""

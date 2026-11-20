@@ -5,6 +5,7 @@ import unittest
 import numpy as np
 import torch
 
+from locomotion.dynamics import draw
 from locomotion.robots.hexapod import MASS_KG
 from locomotion.surrogate.env import (
     ContactModel,
@@ -223,6 +224,20 @@ class RandomizationTests(unittest.TestCase):
         finally:
             delayed.close()
             plain.close()
+
+    def test_rows_apply_the_shared_draw(self):
+        # The surrogate applies locomotion.dynamics.draw, the values a native replica draws too.
+        env = build(3, WIDE, contact=SOFT_CONTACT, seed=20261110)
+        try:
+            env.reset(torch.tensor([1]))
+            for row, episode in ((0, 0), (1, 1), (2, 0)):
+                expected = draw(WIDE, 20261110, row, episode).record()
+                self.assertEqual(
+                    {key: float(values[row]) for key, values in env.randomization_draws.items()},
+                    {key: float(value) for key, value in expected.items()},
+                )
+        finally:
+            env.close()
 
 
 if __name__ == "__main__":

@@ -20,6 +20,7 @@ shows definitions and imports.
 | `hexapod/` | Original tripod task with BC and PPO fine-tuning. | `hexapod_env.py` |
 | `tests/` | CPU, parity and native replay tests. | [Verification](#verification) |
 | `randomization.py` | Step 7 Table II declaration and per-replica draws; the surrogate applies them. | [TRAINING](../../docs/TRAINING.md) |
+| `dynamics.py` | Leg-stand fitted dynamics declaration and per-row draws (delay, damping, toe friction, joint friction, rotor inertia); simulator-free so the surrogate and native replicas draw the same values. | [LEG_STAND_HARDWARE](../../docs/LEG_STAND_HARDWARE.md) |
 
 ## Omniwalk files
 
