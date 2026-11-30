@@ -37,9 +37,11 @@ def parse_args(argv=None):
     return resolve_options(parser.parse_args(argv), "evaluate")
 
 
-def actor_input(env, args, observation, tracker=None):
+def actor_input(env, args, observation, tracker=None, gait=None):
     """Scale the actor observation and append the gait clock and the destination inputs, as the training
-    wrapper does. ``tracker`` follows the destination once per control; None appends the neutral inputs."""
+    wrapper does. ``tracker`` follows the destination once per control; None appends the neutral inputs.
+    ``gait`` (mdp/gait.GaitPhase) follows each probe's commands for a speed-scaled clock, as the
+    training task does; None keeps the fixed-period clock."""
     import torch
 
     from locomotion.omniwalk.mdp.destination import NEUTRAL_FEATURES
@@ -47,9 +49,12 @@ def actor_input(env, args, observation, tracker=None):
 
     scaled = scale_observation(observation, args.observation_scaling)
     if args.gait_clock:
-        clock = clock_features(env.episode_steps, args.gait_clock, observation[:, 210:213]).to(
-            scaled
-        )
+        cycles = None
+        if gait is not None:
+            cycles = gait.follow(observation[:, 210:213], env.episode_steps)
+        clock = clock_features(
+            env.episode_steps, args.gait_clock, observation[:, 210:213], cycles
+        ).to(scaled)
         scaled = torch.cat((scaled, clock), -1)
     if args.experiment is not None:
         extra = (
@@ -74,16 +79,7 @@ def evaluation_policy(env, args, config, identity, checkpoint_record, compatibil
         else require_learner_configuration
     )
     check(checkpoint_record, identity, config)
-    if config.get("environment_wrapper", {}).get("destination_input") in ("ghost_v10", "ghost_v11"):
-        raise ValueError(
-            "Native evaluation does not build the ghost_v10 or ghost_v11 inputs yet; "
-            "evaluate this checkpoint with locomotion.surrogate.evaluate"
-        )
-    if config.get("environment_wrapper", {}).get("gait_clock_scaling") is not None:
-        raise ValueError(
-            "Native evaluation does not follow a speed-scaled gait clock yet; "
-            "evaluate this checkpoint with locomotion.surrogate.evaluate"
-        )
+    wrapper = config.get("environment_wrapper", {})
     observation = env.observations(env.current)["obs"]
     scaled = actor_input(env, args, observation)
     if args.networks == "paper":
@@ -100,21 +96,69 @@ def evaluation_policy(env, args, config, identity, checkpoint_record, compatibil
         def evaluate(observation):
             return actor(actor_observation(observation))
     else:
-        from locomotion.omniwalk.mdp.destination import DestinationTracker
+        tracker = destination_tracker(env, args, wrapper)
+        gait = None
+        if wrapper.get("gait_clock_scaling") is not None:
+            from locomotion.omniwalk.mdp.gait import GaitPhase
 
-        tracker = (
-            DestinationTracker(env.num_envs, args.device) if args.experiment is not None else None
-        )
+            gait = GaitPhase(env.num_envs, wrapper["gait_clock_scaling"], args.device)
 
         def evaluate(observation):
             return actor(
                 TensorDict(
-                    {"policy": actor_input(env, args, observation, tracker)},
+                    {"policy": actor_input(env, args, observation, tracker, gait)},
                     batch_size=[env.num_envs],
                 )
             )
 
     return smoothed_policy(evaluate, env, args.action_smoothing)
+
+
+def destination_tracker(env, args, wrapper):
+    """The evaluation-side destination inputs of the checkpoint's ``destination_input``, as
+    locomotion.surrogate.evaluate builds them; None without an experiment."""
+    if args.experiment is None:
+        return None
+    name = wrapper.get("destination_input", "ghost")
+    if name in ("ghost", "ghost_v10", "ghost_v11", "terrain_v2_critic"):
+        from locomotion.omniwalk.mdp.destination import (
+            DestinationTracker,
+            GhostV10Tracker,
+            GhostV11Tracker,
+        )
+
+        # terrain_v2_critic: the critic alone read the terrain; the actor is ghost_v11-shaped.
+        tracker = {
+            "ghost": DestinationTracker,
+            "ghost_v10": GhostV10Tracker,
+            "ghost_v11": GhostV11Tracker,
+            "terrain_v2_critic": GhostV11Tracker,
+        }[name]
+        return tracker(env.num_envs, args.device)
+    from locomotion.omniwalk.destination_task import EXPERIMENTS
+    from locomotion.omniwalk.mdp.footfall import (
+        TerrainV1Tracker,
+        TerrainV2GhostCriticTracker,
+        TerrainV2Tracker,
+    )
+    from locomotion.omniwalk.mdp.odometry import OdomTerrainTracker
+
+    tracker = {
+        "terrain_v1": TerrainV1Tracker,
+        "terrain_v2": TerrainV2Tracker,
+        "terrain_v2_ghost_critic": TerrainV2GhostCriticTracker,
+        "terrain_v2_odom": OdomTerrainTracker,
+    }[name]
+    # The mirrored tripod schedule changes the footfall predictions on clockwise turns; the
+    # experiment's reward declares it, as the surrogate evaluator reads it from the task.
+    reward = EXPERIMENTS[args.experiment]["reward"]
+    return tracker(
+        env.num_envs,
+        args.device,
+        env=env,
+        scaling=wrapper.get("gait_clock_scaling"),
+        mirror=bool(getattr(reward, "schedule_mirror_turns", None)),
+    )
 
 
 def smoothed_policy(evaluate, env, action_smoothing):

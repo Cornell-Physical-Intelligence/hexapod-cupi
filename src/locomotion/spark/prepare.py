@@ -14,7 +14,9 @@ from locomotion.omniwalk.agents.rsl_rl_ppo_cfg import (
     RECIPES,
     ppo_config,
 )
+from locomotion.omniwalk.fitted_dynamics import native_randomization
 from locomotion.omniwalk.mdp.commands import GAIT_CLOCK_CONTROLS
+from locomotion.robots.body_mass import BODIES
 from locomotion.robots.hexapod import sha
 from locomotion.spark.safety import HOME_ROOT, RUN_ROOTS, within_roots
 from locomotion.spark.sources import REQUIREMENTS_INPUT, allocation_files, write_runtime
@@ -88,6 +90,13 @@ def prepare(
     initialize_from_sha=None,
     initialize_from_declaration_sha=None,
     initialize_rate="configured",
+    randomize=None,
+    predictor=None,
+    predictor_sha=None,
+    predict_controls=None,
+    collect_actor_inputs=False,
+    body=None,
+    distill=False,
     allocation_profile="standard",
     max_wall_seconds=6200,
     root=ROOT,
@@ -124,6 +133,20 @@ def prepare(
             raise ValueError("Invalid terrain spec identity")
     elif terrain_spawn or terrain_sha is not None or terrain_mesh_resolution is not None:
         raise ValueError("Terrain options need a terrain spec")
+    randomize = list(randomize or ())
+    if (randomize or body is not None) and (mode not in ("train", "evaluate") or learner != "ppo"):
+        raise ValueError(
+            "Dynamics randomization and a declared body apply to PPO training and evaluation"
+        )
+    if randomize:
+        # Refuse a malformed or out-of-bounds range here, before anything is written.
+        native_randomization(randomize)
+    if body is not None and body not in BODIES:
+        raise ValueError("A declared body is one of " + ", ".join(BODIES))
+    if type(distill) is not bool or (distill and (predictor is None or anchor_weight is not None)):
+        raise ValueError(
+            "Distillation needs a delay predictor in front of the teacher and no anchor"
+        )
     learner_options = resolve_learner_options(
         recipe,
         mode,
@@ -270,6 +293,38 @@ def prepare(
             )
         ):
             raise ValueError("Invalid starting checkpoint identity")
+    predicting = (predictor, predictor_sha, predict_controls)
+    if len({value is None for value in predicting}) != 1 or type(collect_actor_inputs) is not bool:
+        raise ValueError("A delay predictor needs its file hash and the controls ahead")
+    if predictor is not None or collect_actor_inputs:
+        if (
+            (predictor is not None and collect_actor_inputs)
+            or mode != "train"
+            or learner != "ppo"
+            or networks != "mlp"
+            or initialize_from is None
+            or observation_normalization != "none"
+        ):
+            raise ValueError(
+                "A delay predictor or input collection needs PPO training with the MLP networks, "
+                "a starting checkpoint and no observation normalization, and not each other"
+            )
+    if predictor is not None:
+        predictor = Path(predictor)
+        # The launcher mounts no directory of its own for a predictor: it sits beside the starting
+        # checkpoint, under that checkpoint's read-only mount, and is pinned by hash like it.
+        if (
+            predictor.parent != initialize_from.parent
+            or predictor.name in (initialize_from.name, initialize_from.with_suffix(".json").name)
+            or len(predictor_sha) != 64
+            or set(predictor_sha) - set("0123456789abcdef")
+            or type(predict_controls) is not int
+            or predict_controls not in (1, 2)
+        ):
+            raise ValueError(
+                "The delay predictor sits beside the starting checkpoint and needs a SHA-256 and "
+                "1 or 2 controls ahead"
+            )
     supplied = (
         checkpoint is not None,
         checkpoint_sha is not None,
@@ -450,6 +505,24 @@ def prepare(
         ]
         if initialize_rate != "configured":
             binding["command_args"] += ["--initialize-rate", initialize_rate]
+    for item in randomize:
+        binding["command_args"] += ["--randomize", item]
+    if predictor is not None:
+        binding["input_files"][str(predictor)] = predictor_sha
+        binding["command_args"] += [
+            "--predictor",
+            "/checkpoint/" + predictor.name,
+            "--predictor-sha256",
+            predictor_sha,
+            "--predict-controls",
+            str(predict_controls),
+        ]
+    if collect_actor_inputs:
+        binding["command_args"] += ["--collect-actor-inputs"]
+    if distill:
+        binding["command_args"] += ["--distill"]
+    if body is not None:
+        binding["command_args"] += ["--body", body]
     if all(compatibility):
         binding["extra_mounts"].append([str(receipt.parent), "/compatibility"])
         binding["input_files"][str(receipt)] = checkpoint_compatibility_sha256
@@ -493,6 +566,19 @@ def prepare(
                     "initialize_rate": initialize_rate,
                 }
             ),
+            **({"randomize": randomize} if randomize else {}),
+            **(
+                {}
+                if predictor is None
+                else {
+                    "predictor": str(predictor),
+                    "predictor_sha256": predictor_sha,
+                    "predict_controls": predict_controls,
+                }
+            ),
+            **({"collect_actor_inputs": True} if collect_actor_inputs else {}),
+            **({"distill": True} if distill else {}),
+            **({} if body is None else {"body": body}),
             "allocation_profile": allocation_profile,
             "max_wall_seconds": max_wall_seconds,
             "updates": updates,
@@ -569,6 +655,36 @@ def main():
     parser.add_argument("--initialize-from-declaration-sha")
     parser.add_argument(
         "--initialize-rate", choices=["configured", "checkpoint"], default="configured"
+    )
+    parser.add_argument(
+        "--randomize",
+        action="append",
+        metavar="FIELD=VALUE",
+        help="A fitted dynamics field the run draws per episode (omniwalk/fitted_dynamics.py); "
+        "repeat the flag per field. Training and evaluation.",
+    )
+    parser.add_argument(
+        "--body",
+        choices=sorted(BODIES),
+        help="A declared body link (robots/body_mass.py) in place of the canonical one.",
+    )
+    parser.add_argument(
+        "--distill",
+        action="store_true",
+        help="DAgger distillation (rl/distill.py): the starting checkpoint is the teacher, with the "
+        "predictor in front of it, and the student's start.",
+    )
+    parser.add_argument(
+        "--predictor",
+        type=Path,
+        help="A frozen delay predictor beside the starting checkpoint; the actor reads its output.",
+    )
+    parser.add_argument("--predictor-sha")
+    parser.add_argument("--predict-controls", type=int, choices=[1, 2])
+    parser.add_argument(
+        "--collect-actor-inputs",
+        action="store_true",
+        help="Run the starting checkpoint without learning and record the actor's inputs.",
     )
     parser.add_argument("--episode-seconds", type=float, default=20.0)
     parser.add_argument("--video-case")

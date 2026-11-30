@@ -1,0 +1,28 @@
+{
+  "id": "20261130T070000_bm0_native_chain",
+  "date": "2026-11-30T07:00:00.000000Z",
+  "title": "The bm0 chain ported to the native simulator: fitted dynamics, delay predictor, distillation and a v70 judge in Isaac Lab",
+  "summary": "The bm0 chain (predictor B, pfit1, distillation, judge), recorded on the CPU MuJoCo surrogate, can now run in Isaac Lab on Spark. The five leg-stand fitted axes are declared and drawn in one simulator-free module (locomotion/dynamics.py), so the surrogate and native robots draw the same values for the same seed, robot and episode; the surrogate's draws and a 60-control rollout are byte-identical to before. Native training and evaluation take --randomize (action delay as a per-robot queue, damping in the explicit motor law, PhysX joint friction effort and armature, a per-robot toe material at 64 levels) and --body nylon_0.75; every write is read back and the canonical scene is restored before the final recipe check, so physics_config and standing admission stay the canonical ones. train.py adds input collection, a delay predictor in front of the actor and DAgger distillation; play.py builds the terrain_v2_odom inputs and speed-scaled gait clock that main's native evaluator refused, and the motor-law check reads each episode's drawn damping. run_chain_native.sh runs the whole chain on Spark (standing admission first, since physics files changed) with a smoke mode. Unit-tested on CPU doubles only; nothing has run natively yet.",
+  "areas": [
+    "locomotion",
+    "sim2real",
+    "verification"
+  ],
+  "next": "Run the native smoke on Spark, then the full native chain, and judge its bm0 with the walking-requirements judge natively, fitted axes off and on.",
+  "changes": [
+    "src/locomotion/dynamics.py",
+    "src/locomotion/omniwalk/*",
+    "src/locomotion/rl/*",
+    "src/locomotion/robots/*",
+    "src/locomotion/scripts/*",
+    "src/locomotion/spark/prepare.py",
+    "src/locomotion/evaluation/runner.py",
+    "records/distilled_bm0_u1000_20261112/pipeline/native/*"
+  ],
+  "evidence": [
+    "src/locomotion/tests/test_native_fitted.py",
+    "src/locomotion/tests/test_dynamics.py",
+    "records/distilled_bm0_u1000_20261112/pipeline/native/README.md"
+  ],
+  "no_project_impact": false
+}

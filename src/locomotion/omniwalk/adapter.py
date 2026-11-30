@@ -41,13 +41,34 @@ class OmniEnv:
     amp_width = 61
 
     def __init__(
-        self, cfg, asset, model_path, geometry_path, output, *, reference_metadata=None, verify=None
+        self,
+        cfg,
+        asset,
+        model_path,
+        geometry_path,
+        output,
+        *,
+        reference_metadata=None,
+        verify=None,
+        randomization=None,
+        body=None,
     ):
         from locomotion.omniwalk.env import IsaacEnv
 
         self.cfg, self.device, self.num_envs = cfg, cfg.device, cfg.num_envs
+        # A dynamics randomization or a declared body (omniwalk/fitted_dynamics.py) reaches IsaacEnv
+        # only when one is given, so the canonical construction is the call it was.
+        drawn = {} if randomization is None else {"randomization": randomization}
+        if body is not None:
+            drawn["body"] = body
         self.isaac = isaac = IsaacEnv(
-            cfg, asset, model_path, geometry_path, output, reference_metadata=reference_metadata
+            cfg,
+            asset,
+            model_path,
+            geometry_path,
+            output,
+            reference_metadata=reference_metadata,
+            **drawn,
         )
         self.commands, self.history = isaac.commands, isaac.history
         self.held, self.previous_action = isaac.held, isaac.previous_action

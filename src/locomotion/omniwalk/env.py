@@ -17,6 +17,7 @@ from isaaclab_physx.sim.spawners.materials import RigidBodyMaterialCfg
 from pxr import PhysxSchema, UsdGeom, UsdPhysics, Vt
 
 from locomotion.omniwalk.env_cfg import make_config
+from locomotion.omniwalk.fitted_dynamics import NativeRandomizer
 from locomotion.omniwalk.mdp.actions import emitted_target, executed_action_feature
 from locomotion.omniwalk.mdp.loads import SubstepLoads, control_telemetry
 from locomotion.omniwalk.mdp.observations import observations, proprio
@@ -47,17 +48,30 @@ class IsaacEnv(DirectRLEnv):
     per-substep hook that OmniEnv binds before each step. State and property reads use raw PhysX
     views until native parity admits ``robot.data`` in their place.
 
-    ``terrain`` and ``last_reset_pose`` default to None at the class so partial doubles in tests
-    reach ``write_reset`` without the scene setup that fills them; ``ground_collision_paths``
-    defaults to the one flat floor, so a double's ``collect_substep`` expects one floor column.
+    ``terrain``, ``last_reset_pose`` and ``randomizer`` default to None at the class so partial
+    doubles in tests reach ``write_reset`` without the scene setup that fills them;
+    ``ground_collision_paths`` defaults to the one flat floor, so a double's ``collect_substep``
+    expects one floor column. ``randomizer`` stays None unless the constructor receives a
+    ``randomization`` (omniwalk/fitted_dynamics.py), as SurrogateEnv receives its ``dynamics``;
+    the canonical run then takes neither of its two branches below.
     """
 
     terrain = None
     last_reset_pose = None
+    randomizer = None
     ground_collision_paths = ("/World/ground",)
 
     def __init__(
-        self, config, asset, model_path, geometry_path, output, *, reference_metadata=None
+        self,
+        config,
+        asset,
+        model_path,
+        geometry_path,
+        output,
+        *,
+        reference_metadata=None,
+        randomization=None,
+        body=None,
     ):
         self.config = config
         self.output = Path(output)
@@ -157,6 +171,11 @@ class IsaacEnv(DirectRLEnv):
         self.last_reset_pose[:, :3] = self.origins
         self.last_reset_pose[:, 2] = self.reset_height
         self.capture = None
+        if randomization is not None or body is not None:
+            from locomotion.dynamics import DynamicsRandomization
+
+            spec = DynamicsRandomization() if randomization is None else randomization
+            self.randomizer = NativeRandomizer(self, spec, body)
 
     def _setup_scene(self):
         self.terrain = None
@@ -310,6 +329,9 @@ class IsaacEnv(DirectRLEnv):
         if self.native_errors:
             raise RuntimeError("Native physics errors prevent stepping")
         self.control_active = True
+        if self.randomizer is not None:
+            # The servo sees the action from each row's drawn delay ago, as in the surrogate.
+            actions = self.randomizer.delayed(actions)
         self.action = actions.clone()
         self.target = emitted_target(
             actions,
@@ -472,6 +494,27 @@ class IsaacEnv(DirectRLEnv):
         )
         self.held[rows] = self.neutral
         self.previous_action[rows] = 0
+        if self.randomizer is not None:
+            self.randomizer.reset(rows)
+
+    def write_body(self, masses, coms, inertias, rows):
+        """Write the rows' link masses, centre-of-mass poses and inertias; PhysX takes them on CPU."""
+        ids = wp.from_torch(rows.to(torch.int32).cpu().contiguous(), dtype=wp.int32)
+        for setter, value in (
+            ("set_masses", masses),
+            ("set_coms", coms),
+            ("set_inertias", inertias),
+        ):
+            getattr(self.view, setter)(
+                wp.from_torch(value.cpu().contiguous(), dtype=wp.float32), ids
+            )
+
+    def write_materials(self, materials, rows):
+        """Write the rows' per-shape materials; PhysX takes model properties as CPU arrays."""
+        self.view.set_material_properties(
+            wp.from_torch(materials.cpu().contiguous(), dtype=wp.float32),
+            wp.from_torch(rows.to(torch.int32).cpu().contiguous(), dtype=wp.int32),
+        )
 
     def save(self, name, value):
         (self.output / name).write_text(json.dumps(value, indent=2, allow_nan=False) + "\n")

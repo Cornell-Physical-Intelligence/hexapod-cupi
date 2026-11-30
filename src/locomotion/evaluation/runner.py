@@ -81,9 +81,17 @@ class NativeCaptureSource:
         return classify_patches(buffers, self.env.sensor_map, poses, geometry, self.env.num_envs)
 
     def servo(self, q, dq, target):
-        return diagnostic_servo(
-            q, dq, target, np.full(18, STIFFNESS_NM_PER_RAD, np.float32), np.asarray(KD, np.float32)
-        )
+        kd = np.asarray(KD, np.float32)
+        isaac = getattr(self.env, "isaac", self.env)
+        randomizer = getattr(isaac, "randomizer", None)
+        if randomizer is not None and randomizer.active["kd_scale"]:
+            # A fitted run draws each episode's damping (omniwalk/fitted_dynamics.py); the motor
+            # law is recomputed with the damping the motor holds now, in canonical joint order.
+            names = list(isaac.motor.joint_names)
+            order = [names.index(name) for name in JOINT_NAMES]
+            kd = isaac.motor.damping[:, order].detach().cpu().numpy().astype(np.float32)
+            self.metadata["motor_law"] = "canonical_rs05 with each episode's drawn damping"
+        return diagnostic_servo(q, dq, target, np.full(18, STIFFNESS_NM_PER_RAD, np.float32), kd)
 
 
 class ExactEvaluationCapture:

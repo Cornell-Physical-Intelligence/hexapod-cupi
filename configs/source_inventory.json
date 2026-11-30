@@ -930,6 +930,48 @@
       "classification": "prototype",
       "owner": "Platform lead",
       "purpose": "Adapt MuJoCo contact sensors and reset motor parameters to shared exact evaluation capture."
+    },
+    {
+      "path": "src/locomotion/dynamics.py",
+      "previous_path": null,
+      "classification": "prototype",
+      "owner": "Locomotion lead",
+      "purpose": "Leg-stand fitted dynamics declaration and per-row, per-episode draws (delay, damping, toe friction, joint friction, rotor inertia), shared by the surrogate and the native environment so both draw the same values."
+    },
+    {
+      "path": "src/locomotion/omniwalk/fitted_dynamics.py",
+      "previous_path": null,
+      "classification": "prototype",
+      "owner": "Locomotion lead",
+      "purpose": "Opt-in native fitted dynamics and declared body: writes each reset's draws to the motor and PhysX, delays the action, reads every write back and restores the canonical scene before the final recipe check."
+    },
+    {
+      "path": "src/locomotion/rl/delay_predictor.py",
+      "previous_path": null,
+      "classification": "prototype",
+      "owner": "Locomotion lead",
+      "purpose": "Loader and network of the delay predictor a trainer puts in front of the actor (inputs now to inputs one or two controls later)."
+    },
+    {
+      "path": "src/locomotion/rl/distill.py",
+      "previous_path": null,
+      "classification": "prototype",
+      "owner": "Locomotion lead",
+      "purpose": "DAgger distillation of a frozen teacher with a delay predictor in front into a student without one, installed in place of the PPO act and update."
+    },
+    {
+      "path": "src/locomotion/robots/body_center_parts.py",
+      "previous_path": null,
+      "classification": "prototype",
+      "owner": "Locomotion lead",
+      "purpose": "The nine printed parts of the body link from the CAD mass ledger, which the declared nylon body reads."
+    },
+    {
+      "path": "src/locomotion/robots/body_mass.py",
+      "previous_path": null,
+      "classification": "prototype",
+      "owner": "Locomotion lead",
+      "purpose": "The body link with the centre piece in nylon plus an added point mass (bm0's training body), computed from the canonical model."
     }
   ],
   "archived_documents": [],

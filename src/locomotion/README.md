@@ -8,9 +8,9 @@ shows definitions and imports.
 
 | Package | Purpose | Start here |
 | --- | --- | --- |
-| `robots/` | Robot identity, RS05 motor model and Isaac actuator. | `hexapod.py` |
+| `robots/` | Robot identity, RS05 motor model, Isaac actuator and the declared nylon + 0.75 kg body (`body_mass.py`). | `hexapod.py` |
 | `omniwalk/` | Omnidirectional walking task, Direct environment and learner recipe. | `env.py`, `task.py` |
-| `rl/` | RSL-RL wrapper, PPO subclasses and action distributions. | `wrapper.py` |
+| `rl/` | RSL-RL wrapper, PPO subclasses, action distributions, the delay predictor loader and DAgger distillation. | `wrapper.py` |
 | `scripts/` | Container entry points: train, play and diagnose. | `train.py` |
 | `evaluation/` | Native capture, scene checks, admission, the requirements judge and training diagnostics. | `runner.py` |
 | `spark/` | Prepare, launch and bind native allocations. | `prepare.py` |
@@ -26,6 +26,7 @@ shows definitions and imports.
 
 - `env.py`: `IsaacEnv`: scene, views, layout guards, substep capture, telemetry and stock reset hooks.
 - `adapter.py`: `OmniEnv`, the task-facing surface.
+- `fitted_dynamics.py`: opt-in native fitted dynamics (`--randomize`) and declared body (`--body`), drawn with `locomotion/dynamics.py`, read back after each write and restored before the final recipe check.
 - `env_cfg.py`: `EnvConfig` and the `DirectRLEnvCfg` factory.
 - `task.py`: `TrainingTask`: command holds, reward memory, selected resets and an observer hook.
 - `mdp/actions.py`: slew limiter and executed-action feature.

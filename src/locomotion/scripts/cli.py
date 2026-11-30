@@ -34,6 +34,7 @@ from locomotion.evaluation.checkpoint import (
     require_compatibility_identity,
 )
 from locomotion.evaluation.task_metrics import scalars as scalars
+from locomotion.omniwalk import fitted_dynamics
 from locomotion.omniwalk.agents.rsl_rl_ppo_cfg import (
     EXPERIMENT_CLOCKS,
     EXPERIMENT_INPUTS,
@@ -155,6 +156,21 @@ def add_learner_arguments(parser):
         "--terrain-spawn",
         action="store_true",
         help="Scatter each reset inside its environment's cell with a random heading.",
+    )
+    parser.add_argument(
+        "--randomize",
+        action="append",
+        metavar="FIELD=VALUE",
+        help="Draw one fitted dynamics field per episode (omniwalk/fitted_dynamics.py): friction_scale, "
+        "kd_scale, action_delay_controls, joint_friction_nm or armature_kg_m2, each a Python literal "
+        "range, as the surrogate trainer's flag takes them; repeat the flag per field. Without it "
+        "the simulator is the canonical one.",
+    )
+    parser.add_argument(
+        "--body",
+        choices=["nylon_0.75"],
+        help="Replace the body link with a declared one (robots/body_mass.py): nylon_0.75 is the "
+        "centre piece in nylon plus 0.75 kg, the body bm0 trained on (robot 7.280 kg).",
     )
     parser.add_argument("--learner", choices=["ppo", "amp"], default="ppo")
     parser.add_argument("--networks", choices=["mlp", "paper"], default="mlp")
@@ -354,6 +370,12 @@ def validate(args):
             raise ValueError("The terrain spec file does not exist")
     if args.terrain_spawn and args.terrain is None:
         raise ValueError("Terrain spawn randomization needs a terrain spec")
+    if (getattr(args, "randomize", None) or getattr(args, "body", None)) and (
+        args.mode not in ("train", "evaluate") or args.learner != "ppo"
+    ):
+        raise ValueError(
+            "Dynamics randomization and a declared body apply to PPO training and evaluation"
+        )
     if args.action_std_decay_updates is not None and args.action_std_final is None:
         raise ValueError("The deviation decay length needs a final action deviation")
     validate_decay(args.mode, args.updates, args.action_std_decay_updates)
@@ -403,6 +425,20 @@ def environment_config(args):
     )
 
 
+def native_randomization(args):
+    """The dynamics randomization that the --randomize items declare; None is the canonical simulator."""
+    return fitted_dynamics.native_randomization(getattr(args, "randomize", None))
+
+
+def native_body(args):
+    """The --body link computed from the canonical model (robots/body_mass.py); None keeps the canonical body."""
+    if getattr(args, "body", None) is None:
+        return None
+    from locomotion.robots.body_mass import body_declaration
+
+    return body_declaration(args.body, json.loads(Path(args.model).read_text()))
+
+
 def build_identity(args, cfg, metadata):
     """Record the sources, inputs, physics and learner that the run and its checkpoints bind.
 
@@ -443,6 +479,16 @@ def build_identity(args, cfg, metadata):
             "mesh_resolution_m": args.terrain_mesh_resolution,
             "spawn": bool(args.terrain_spawn),
         }
+    randomization = native_randomization(args)
+    if randomization is not None:
+        # The standing admission binds the canonical simulator, so the configuration and
+        # physics_config below stay the canonical ones; the run declares the ranges it draws on
+        # top of them here.
+        identity["dynamics_randomization"] = fitted_dynamics.declaration(randomization)
+    body = native_body(args)
+    if body is not None:
+        # Like the ranges: the canonical physics stays declared and admitted; the body is on top.
+        identity["body"] = {key: value for key, value in body.items() if key != "parts"}
     if getattr(args, "initialize_from", None) is not None:
         identity["initialized_from"] = {
             "checkpoint_sha256": args.initialize_from_sha256,
@@ -560,6 +606,8 @@ def create_env(args, cfg, metadata):
         args.output / "native",
         reference_metadata=metadata,
         verify=verify_scene,
+        randomization=native_randomization(args),
+        body=native_body(args),
     )
     if args.mode == "evaluate":
         prepare_policy_scene(env)
@@ -633,6 +681,11 @@ def run(args, mode, body):
         print("REFERENCE_SCREEN_APP_READY", flush=True)
         env = create_env(args, cfg, metadata)
         body(env, session)
+        randomizer = getattr(env.isaac, "randomizer", None)
+        if randomizer is not None:
+            # The final recipe check reads the canonical scene. The run's last draws are read back
+            # and recorded, then the canonical values are written and read back before it.
+            env.native_readback["dynamics_randomization"] = randomizer.restore()
         verify_native_recipe(env, "after_controlled_steps")
         state["status"] = "completed"
     except BaseException as error:
