@@ -58,10 +58,8 @@ IMPORT_BOUNDARIES = {
         "locomotion.rl",
         "locomotion.robots",
         "locomotion.spark",
-        "locomotion.randomization",
         "locomotion.terrain",
     },
-    "locomotion.randomization": {"locomotion.robots"},
     # Numpy-only height maps shared by the surrogate floor, the native terrain and the footfall inputs.
     "locomotion.terrain": set(),
     # The numpy robot runtime; export.py alone reads checkpoints and the approved robot model.

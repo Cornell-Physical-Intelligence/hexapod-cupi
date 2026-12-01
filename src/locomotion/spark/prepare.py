@@ -23,10 +23,12 @@ from locomotion.spark.validation import (
     CLEANUP_MARGIN_SECONDS,
     ENTRY_POINTS,
     LEARNER_OPTION_DEFAULTS,
+    RANDOMIZATION_NAMES,
     resolve_learner_options,
     update_limit,
     validate_deadline,
     validate_decay,
+    validate_randomization,
 )
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -84,6 +86,7 @@ def prepare(
     terrain_sha=None,
     terrain_mesh_resolution=None,
     terrain_spawn=False,
+    randomization="none",
     initialize_from=None,
     initialize_from_sha=None,
     initialize_from_declaration_sha=None,
@@ -124,6 +127,10 @@ def prepare(
             raise ValueError("Invalid terrain spec identity")
     elif terrain_spawn or terrain_sha is not None or terrain_mesh_resolution is not None:
         raise ValueError("Terrain options need a terrain spec")
+    randomization_record = validate_randomization(mode, randomization)
+    if terrain is not None and randomization != "none":
+        # The Step 7 reset lift assumes the flat floor; the two are not combined natively yet.
+        raise ValueError("A terrain spec does not combine with a Step 7 randomization")
     learner_options = resolve_learner_options(
         recipe,
         mode,
@@ -381,7 +388,7 @@ def prepare(
         binding["command_args"] += ["--updates", str(updates), "--seed", str(seed)]
     if extended_updates:
         binding["command_args"] += ["--extended-updates"]
-    if mode == "probe":
+    if mode == "probe" or (mode == "diagnostic" and randomization_record is not None):
         binding["command_args"] += ["--seed", str(seed)]
     if mode in ("train", "evaluate") and learner == "ppo":
         # The flags below name each option that differs from its default, so the trainer applies no recipe.
@@ -432,6 +439,8 @@ def prepare(
             ]
         if terrain_spawn:
             binding["command_args"] += ["--terrain-spawn"]
+    if randomization != "none":
+        binding["command_args"] += ["--randomization", randomization]
     if initialize_from is not None:
         # Training mounts no evaluation checkpoint, so the starting checkpoint and its declaration take
         # the launcher's read-only /checkpoint mount.
@@ -483,6 +492,7 @@ def prepare(
             **({} if anchor_weight is None else {"anchor_weight": anchor_weight}),
             **({"extended_updates": True} if extended_updates else {}),
             **({} if experiment is None else {"experiment": experiment}),
+            **({} if randomization_record is None else {"randomization": randomization_record}),
             **(
                 {}
                 if initialize_from is None
@@ -564,6 +574,12 @@ def main():
     parser.add_argument("--terrain-sha")
     parser.add_argument("--terrain-mesh-resolution", type=float)
     parser.add_argument("--terrain-spawn", action="store_true")
+    parser.add_argument(
+        "--randomization",
+        choices=RANDOMIZATION_NAMES,
+        default="none",
+        help="Step 7 declaration in locomotion/robots/randomization.py for training and standing diagnostics.",
+    )
     parser.add_argument("--initialize-from", type=Path)
     parser.add_argument("--initialize-from-sha")
     parser.add_argument("--initialize-from-declaration-sha")
