@@ -9,7 +9,8 @@
 #                 anchor 0.006, seed 20261110, in chunks of PFIT_CHUNK updates
 #   3. bm0        1000 DAgger updates distilling "B + pfit1" into one actor, nylon + 0.75 kg body
 #   4. judge      main's walking-requirements judge (stage2_flat) on bm0 u1000: standard and nylon body,
-#                 fitted axes off (seed 20261110) and on (seeds 20261110, 20261111)
+#                 fitted axes off and on, seed 20261110 (native evaluation requires the checkpoint's
+#                 training seed; each case still draws its own fitted values)
 #   5. record     OUT/chain_record.txt: commit, every hash, the judge passes
 #
 # Runs ON SPARK, from a clean checkout of this branch with a uv environment (uv sync), because it writes
@@ -75,8 +76,10 @@ if [[ $SMOKE == 1 ]]; then
   JUDGES=("own_fitted_20261110")
 else
   SEEDS=(20261011 20261012 20261013 20261014); EPOCHS=120; FOLDS=5; PFIT_UPDATES=2000; BM0_UPDATES=1000
+  # Native evaluation binds the checkpoint's training seed (contracts/release.py COMPATIBILITY_KEYS),
+  # so the surrogate judge's second test seed, 20261111, has no native counterpart here.
   JUDGES=("standard_canonical_20261110" "own_canonical_20261110" "standard_fitted_20261110"
-          "standard_fitted_20261111" "own_fitted_20261110" "own_fitted_20261111")
+          "own_fitted_20261110")
 fi
 
 # The bm0 recipe (run_chain.sh TRAIN_ARGS), as the native v70 run declared it; destination_v70 brings

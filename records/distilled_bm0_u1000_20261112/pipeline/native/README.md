@@ -17,7 +17,7 @@ run").
 | 1. predictor | `scripts/delay_predictor.py merge` and `train` (120 epochs, 5 folds), unchanged | Spark CPU |
 | 2. pfit1 | 2000 PPO updates from the start, predictor B in front (2 controls), all five axes, anchor 0.006, seed 20261110 | Spark GPU, in chunks |
 | 3. bm0 | 1000 DAgger updates (`train.py --distill`) from pfit1, nylon + 0.75 kg body, all five axes | Spark GPU |
-| 4. judge | `play.py` (main's walking-requirements judge, stage2_flat) on bm0 u1000: standard and nylon body, fitted axes off (seed 20261110) and on (seeds 20261110, 20261111) | Spark GPU |
+| 4. judge | `play.py` (main's walking-requirements judge, stage2_flat) on bm0 u1000: standard and nylon body, fitted axes off and on, seed 20261110 | Spark GPU |
 | 5. record | `$HOME/NAME/chain_record.txt`: commit, hashes, judge passes | Spark |
 
 ## What the native code adds (this branch)
@@ -54,6 +54,10 @@ whose standing admission never got a GPU turn (`fitted_native_standing*_20261111
   checkpoint, so its anchor holds that start, not the original one.
 - 128 robots per training run (native training accepts 128 or 512).
 - The judge is main's walking-requirements judge. The old 96-case scorer is gone on main.
+- Native evaluation requires the checkpoint's training seed and exactly the source it trained on
+  (`contracts/release.py`), so there is no second test seed (the surrogate judge also used 20261111),
+  and every stage of one chain runs from one commit. Each of the 26 cases still draws its own fitted
+  values.
 - Native toe friction is written at 64 levels of its range (PhysX limits distinct materials).
 
 ## Before the first run
