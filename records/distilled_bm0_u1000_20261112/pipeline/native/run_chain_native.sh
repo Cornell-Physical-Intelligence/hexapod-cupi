@@ -99,11 +99,16 @@ prep() {  # PACK [prepare arguments ...]: write the pack in the run tree
   [[ ! -e $R/$N ]] || die "$R/$N exists; pick a fresh NAME"
   uv run --no-sync python -m locomotion.spark.prepare --output "$R/$N" --remote-root "$R/$N" "$@" \
     > "$OUT/$N.prepare.json" 2>> "$LOG" || die "prepare $N failed"
+  printf '%s\0' "$@" > "$OUT/$N.args"  # for a fresh pack after a failed Isaac start
+}
+
+started() {  # PACK: true once the native app reported ready (the run got past Isaac's start)
+  grep -q REFERENCE_SCREEN_APP_READY "$R/$1/run/logs/standing.log" 2>/dev/null
 }
 
 launch() {  # PACK TIMEOUT_SECONDS: queue at the gate, approve, launch; re-queue on a lost lock race
-  local N=$1 TO=$2 U X B attempt
-  for attempt in 1 2 3 4 5 6; do
+  local N=$1 TO=$2 U X B attempt starts=0 args
+  for attempt in 1 2 3 4 5 6 7 8 9; do
     while true; do
       U=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits | head -1)
       [[ $U -le $GATE ]] && break
@@ -123,10 +128,22 @@ launch() {  # PACK TIMEOUT_SECONDS: queue at the gate, approve, launch; re-queue
     if grep -q BlockingIOError "$OUT/${N}_launch.log"; then
       say "$N lost the GPU lock race; back to the queue"; sleep 300; continue
     fi
+    if ! started "$N" && [[ $starts -lt 3 ]]; then
+      # Isaac Sim itself failed to start (a kit crash or no AppReady in 90 s, seen once each on
+      # 2026-12-01); keep the attempt and launch a fresh pack with the same arguments.
+      starts=$((starts + 1))
+      say "$N failed at Isaac's start (exit $X); kept as ${N}_start$starts, retrying"
+      mv "$R/$N" "$R/${N}_start$starts"
+      mv "$OUT/${N}_launch.log" "$OUT/${N}_start${starts}_launch.log"
+      mv "$OUT/$N.prepare.json" "$OUT/${N}_start${starts}.prepare.json"
+      mapfile -d '' args < "$OUT/$N.args"
+      prep "$N" "${args[@]}"
+      sleep 60; continue
+    fi
     grep -iE "error|refus|differ|abort|traceback|fatal|KeyError" "$OUT/${N}_launch.log" | head -20 >> "$LOG" || true
     die "$N failed (exit $X; $OUT/${N}_launch.log)"
   done
-  die "$N lost the GPU lock race six times"
+  die "$N did not launch in nine attempts"
 }
 
 run_dir() { echo "$R/$1/run/standing"; }
@@ -271,6 +288,16 @@ if reached judge; then
       --allocation-profile flat_pilot_v1 --max-wall-seconds 21600 ${EXTRA[@]+"${EXTRA[@]}"}
     launch "$N" 22000
     [[ $(status "$N") == completed ]] || die "$N did not complete"
+    # A run can complete with an evaluation that stopped early; every case must be judged.
+    python3 - "$(run_dir "$N")" <<'COMPLETE' >> "$LOG" || die "$N judged an incomplete evaluation"
+import json, sys
+from pathlib import Path
+ev = Path(sys.argv[1]) / "evaluation"
+judgement = json.loads((ev / "judgement.json").read_text())
+cases = json.loads((ev / "allocation.json").read_text())["cases"]
+print(f"judged {judgement['judged_cases']} of {len(cases)}; failure {judgement.get('failure')}")
+sys.exit(0 if judgement["judged_cases"] == len(cases) and not judgement.get("failure") else 1)
+COMPLETE
   done
   done_mark judge "$(date '+%F %T')"
 fi
@@ -293,12 +320,17 @@ REC=$OUT/chain_record.txt
     python3 - "$(run_dir "${NAME}_judge_$judge")" "$judge" <<'PASSES'
 import json, sys
 from pathlib import Path
-found = sorted(Path(sys.argv[1]).rglob("judgement.json"))
-if not found:
+path = Path(sys.argv[1]) / "evaluation/judgement.json"
+if not path.is_file():
     print(f"  {sys.argv[2]}: no judgement.json")
 else:
-    cases = json.loads(found[0].read_text())["cases"]
-    print(f"  {sys.argv[2]}: {sum(bool(c['pass']) for c in cases)}/{len(cases)}")
+    judgement = json.loads(path.read_text())
+    cases = judgement["cases"]
+    planned = len(json.loads((path.parent / "allocation.json").read_text())["cases"])
+    print(
+        f"  {sys.argv[2]}: {sum(bool(c['pass']) for c in cases)} passed of {planned} "
+        f"(judged {judgement['judged_cases']}, failure {judgement.get('failure')})"
+    )
 PASSES
   done
 } > "$REC"

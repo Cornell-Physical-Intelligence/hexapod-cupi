@@ -59,6 +59,27 @@ def _deadline(seconds):
     return time.monotonic() + seconds
 
 
+def recipe_check(env, phase):
+    """The scene recipe check between cases.
+
+    A run with fitted dynamics (omniwalk/fitted_dynamics.py) holds each episode's drawn damping,
+    joint friction, armature and toe materials mid-run, not the canonical values: between cases
+    every drawn value is read back against its draw instead, and the canonical recipe is checked
+    once the run restores it (scripts/cli.py, before the final recipe check).
+    """
+    isaac = getattr(env, "isaac", env)
+    randomizer = getattr(isaac, "randomizer", None)
+    if randomizer is None or randomizer.restored:
+        return verify_native_recipe(env, phase)
+    errors = randomizer.verify()
+    if getattr(env, "native_errors", None):
+        raise RuntimeError("Native physics errors prevent acceptance")
+    readback = getattr(env, "native_readback", None)
+    if readback is not None:
+        readback.setdefault("fitted_readbacks", {}).setdefault(phase, []).append(errors)
+    return errors
+
+
 class NativeCaptureSource:
     """Read native counters and patches, and independently recompute its fixed motor law."""
 
@@ -456,7 +477,7 @@ def run_batch(
                 raise _NativeTrialTermination(
                     "Native terminal/timeout: preserved failed prefix; no automatic reset"
                 )
-        verify_native_recipe(env, "after_evaluation")
+        recipe_check(env, "after_evaluation")
     except BaseException as error:
         failure = repr(error)
         failure_kind = (

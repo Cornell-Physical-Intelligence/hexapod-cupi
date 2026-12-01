@@ -301,6 +301,33 @@ class NativeBodyTests(unittest.TestCase):
                 np.testing.assert_allclose(back, q, atol=1e-12)
 
 
+class EvaluationRecipeTests(unittest.TestCase):
+    def test_between_cases_a_fitted_run_reads_back_its_draws_not_the_canonical_recipe(self):
+        from unittest import mock
+
+        from locomotion.evaluation import runner
+
+        env = FakeEnv()
+        env.native_errors, env.native_readback = [], {}
+        with mock.patch.object(runner, "verify_native_recipe") as canonical:
+            runner.recipe_check(env, "after_evaluation")  # no randomizer: the canonical check
+            self.assertEqual(canonical.call_count, 1)
+            env.randomizer = fitted_dynamics.NativeRandomizer(
+                env, fitted_dynamics.native_randomization(FIT)
+            )
+            env.randomizer.reset(torch.arange(3))
+            errors = runner.recipe_check(env, "after_evaluation")
+            self.assertEqual(canonical.call_count, 1)
+            self.assertIn("friction_scale", errors)
+            self.assertEqual(len(env.native_readback["fitted_readbacks"]["after_evaluation"]), 1)
+            env.store["get_dof_armatures"].zero_()  # a draw the simulator lost
+            with self.assertRaises(ValueError):
+                runner.recipe_check(env, "after_evaluation")
+            env.randomizer.restored = True  # after restore: the canonical recipe again
+            runner.recipe_check(env, "after_evaluation")
+            self.assertEqual(canonical.call_count, 2)
+
+
 class PredictorAndDistillationTests(unittest.TestCase):
     def test_the_native_loader_reads_the_bundled_predictor_as_the_script_does(self):
         from locomotion.rl.delay_predictor import build
