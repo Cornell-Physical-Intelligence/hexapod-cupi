@@ -25,7 +25,9 @@
 #            earlier stages of the same NAME (each stage leaves $HOME/NAME/<stage>.done)
 # Environment: START (default the native v70 u1200), GATE (75), PFIT_CHUNK (1000),
 #   BASE_INPUTS (the canonical input declaration the standing runs use, default
-#   $HOME/base_inputs_005.json), COLLECT_UPDATES (14: about the surrogate collection's rows per seed).
+#   $HOME/base_inputs_005.json), COLLECT_UPDATES (14: about the surrogate collection's rows per seed),
+#   ADMISSION (a finished standing admission folder of this same commit, e.g. the smoke's
+#   $R/<smoke NAME>_admission: the chain then binds it and skips stage 0).
 set -euo pipefail
 
 usage() { sed -n '2,31p' "$0"; exit 2; }
@@ -143,8 +145,13 @@ start_args() {  # CHECKPOINT: the three --initialize-from arguments
 say "native chain $NAME: from $FROM, smoke $SMOKE, commit $COMMIT, start $START ($(sha "$START"))"
 
 # ---- 0. standing admission of this source on the canonical simulator
-ADMISSION=$R/${NAME}_admission
-if reached admission; then
+ADMISSION_GIVEN=${ADMISSION:-}
+ADMISSION=${ADMISSION:-$R/${NAME}_admission}
+if [[ -n $ADMISSION_GIVEN ]]; then
+  # Another run of this commit admitted it; its standing runs bind the same physics source files.
+  [[ -f $ADMISSION/candidate/inputs.json ]] || die "no $ADMISSION/candidate/inputs.json"
+  say "0. admission: binding $ADMISSION ($(sha "$ADMISSION/candidate/inputs.json"))"
+elif reached admission; then
   [[ -f $BASE_INPUTS ]] || die "no $BASE_INPUTS"
   for n in 1 128; do
     prep "${NAME}_standing$n" --mode diagnostic --num-envs $n --inputs "$BASE_INPUTS"
