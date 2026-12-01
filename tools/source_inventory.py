@@ -62,14 +62,6 @@ IMPORT_BOUNDARIES = {
     },
     # Numpy-only height maps shared by the surrogate floor, the native terrain and the footfall inputs.
     "locomotion.terrain": set(),
-    # The numpy robot runtime; export.py alone reads checkpoints and the approved robot model.
-    "locomotion.runtime": {
-        "contracts",
-        "locomotion.omniwalk",
-        "locomotion.rl",
-        "locomotion.robots",
-        "locomotion.surrogate",
-    },
     # The leg-stand fit drives the surrogate's one-leg model.
     "locomotion.sysid": {"locomotion.surrogate"},
 }

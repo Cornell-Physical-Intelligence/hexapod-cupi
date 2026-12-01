@@ -1,0 +1,34 @@
+{
+  "id": "20261201T231000_bm0_research_record_ghost_inputs",
+  "date": "2026-12-01T23:10:00.000000Z",
+  "title": "Narrow the bm0 record to a research record and source its ghost inputs",
+  "summary": "Answering the input review, GHOST_INPUTS.md marks all nine ghost channels the bm0 actor receives as original to this experiment, with each one's definition, code location, nearest prior work (Rudin et al. 2022; path followers such as Weaver's) and the difference. A per-channel ablation on the surrogate (four matched fine-tunes from od1 u1200, one seed each, judged on stage2_flat) finds the along-track and sideways gaps each needed: zeroing them drops the passes to 6-10 and 7-16 of 26 against 20-26, with several times the drift. Zeroing the command timer changed nothing measurable. The numpy robot runtime leaves this branch for a separate deployment PR with the native reproduction of the inputs; the branch keeps the frozen checkpoint, the recipe and the surrogate evidence, with no deployment claim.",
+  "areas": [
+    "locomotion"
+  ],
+  "next": "A separate PR reproduces these inputs in the native evaluator and tests the frozen checkpoint with leg odometry against native motion; dropping the timer from a next candidate waits on the program lead.",
+  "changes": [
+    "records/distilled_bm0_u1000_20261112/GHOST_INPUTS.md",
+    "records/ghost_channel_ablation_20261130/RESULTS.md",
+    "records/curriculum_20261109/decisions.md",
+    "records/distilled_bm0_u1000_20261112/GUIDE.md",
+    "records/distilled_bm0_u1000_20261112/README.md",
+    "src/locomotion/runtime/*",
+    "src/locomotion/tests/test_runtime.py"
+  ],
+  "evidence": [
+    "records/distilled_bm0_u1000_20261112/GHOST_INPUTS.md",
+    "records/ghost_channel_ablation_20261130/RESULTS.md",
+    "records/distilled_bm0_u1000_20261112/GUIDE.md"
+  ],
+  "evidence_reference_corrections": [
+    {
+      "old_record_id": "20261120T043113_distilled_bm0_surrogate_record",
+      "old_record_sha256": "31e841c7fa6428d4158a14718883c9799b76de293630cf0dfd451bb7f3219e59",
+      "old_reference": "src/locomotion/tests/test_runtime.py",
+      "replacement_reference": "records/distilled_bm0_u1000_20261112/GUIDE.md",
+      "replacement_sha256": "22aabe36b2ff4b8d2635cb0418817b6808d196fc020ac91125ec955ac411859f"
+    }
+  ],
+  "no_project_impact": false
+}
