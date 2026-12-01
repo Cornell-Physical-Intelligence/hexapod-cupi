@@ -81,7 +81,16 @@ def evaluation_policy(env, args, config, identity, checkpoint_record, compatibil
     check(checkpoint_record, identity, config)
     wrapper = config.get("environment_wrapper", {})
     observation = env.observations(env.current)["obs"]
-    scaled = actor_input(env, args, observation)
+    # Size the actor from inputs of the checkpoint's full width: a throwaway tracker and gait clock
+    # build them, so the ones that run the cases start fresh. The neutral ghost values alone are
+    # only as wide as the five-value ghost input.
+    scaled = actor_input(
+        env,
+        args,
+        observation,
+        destination_tracker(env, args, wrapper),
+        gait_phase(env, args, wrapper),
+    )
     if args.networks == "paper":
         from locomotion.amp.networks import actor_observation
 
@@ -97,11 +106,7 @@ def evaluation_policy(env, args, config, identity, checkpoint_record, compatibil
             return actor(actor_observation(observation))
     else:
         tracker = destination_tracker(env, args, wrapper)
-        gait = None
-        if wrapper.get("gait_clock_scaling") is not None:
-            from locomotion.omniwalk.mdp.gait import GaitPhase
-
-            gait = GaitPhase(env.num_envs, wrapper["gait_clock_scaling"], args.device)
+        gait = gait_phase(env, args, wrapper)
 
         def evaluate(observation):
             return actor(
@@ -112,6 +117,15 @@ def evaluation_policy(env, args, config, identity, checkpoint_record, compatibil
             )
 
     return smoothed_policy(evaluate, env, args.action_smoothing)
+
+
+def gait_phase(env, args, wrapper):
+    """A speed-scaled gait clock (mdp/gait.GaitPhase) for the checkpoint's scaling; None without one."""
+    if wrapper.get("gait_clock_scaling") is None:
+        return None
+    from locomotion.omniwalk.mdp.gait import GaitPhase
+
+    return GaitPhase(env.num_envs, wrapper["gait_clock_scaling"], args.device)
 
 
 def destination_tracker(env, args, wrapper):
