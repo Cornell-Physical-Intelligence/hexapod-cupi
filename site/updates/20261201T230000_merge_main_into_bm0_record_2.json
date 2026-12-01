@@ -1,0 +1,25 @@
+{
+  "id": "20261201T230000_merge_main_into_bm0_record_2",
+  "date": "2026-12-01T23:00:00.000000Z",
+  "title": "Merge main into the bm0 record again (through #96 and #110)",
+  "summary": "Main moved the Step 7 randomization declaration to locomotion/robots/randomization.py and added it to native training. It now sits beside this branch's terrain options in the native command line, the Spark prepare step and the source inventory, and the surrogate evaluator keeps both main's action delay and this branch's mirrored tripod schedule. The native reset check reads the pose the reset wrote; under a Step 7 draw that pose now includes the root lift main writes after the drawn joint offsets. A terrain spec is refused together with a Step 7 randomization, because that lift assumes the flat floor. No model, checkpoint or recorded result changed.",
+  "areas": [
+    "locomotion"
+  ],
+  "next": "None for this change.",
+  "changes": [
+    "src/locomotion/omniwalk/adapter.py",
+    "src/locomotion/omniwalk/env.py",
+    "src/locomotion/scripts/cli.py",
+    "src/locomotion/spark/prepare.py",
+    "src/locomotion/surrogate/env.py",
+    "src/locomotion/surrogate/evaluate.py",
+    "tools/source_inventory.py",
+    "configs/source_inventory.json"
+  ],
+  "evidence": [
+    "src/locomotion/omniwalk/env.py"
+  ],
+  "no_project_impact": true,
+  "reason": "A merge with main and one readback fix for main's randomized reset; no model, configuration value or recorded result changes."
+}
