@@ -18,6 +18,7 @@ restore read every written value back from the simulator and raise when one diff
 draw, so a write PhysX did not take stops the run.
 """
 
+import math
 from dataclasses import fields
 
 from locomotion.dynamics import (
@@ -108,55 +109,194 @@ def declaration(spec):
     }
 
 
+def rotation(quat, order):
+    """3x3 rotation of a unit quaternion given as (x, y, z, w) ("xyzw") or (w, x, y, z) ("wxyz")."""
+    import numpy as np
+
+    q = np.asarray(quat, dtype=float)
+    x, y, z, w = q if order == "xyzw" else (q[1], q[2], q[3], q[0])
+    n = math.sqrt(x * x + y * y + z * z + w * w)
+    x, y, z, w = x / n, y / n, z / n, w / n
+    return np.array(
+        [
+            [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+            [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+            [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+        ]
+    )
+
+
+def quaternion(matrix, order):
+    """The unit quaternion of a proper rotation matrix, in ``order``."""
+    import numpy as np
+
+    m = np.asarray(matrix, dtype=float)
+    trace = m[0, 0] + m[1, 1] + m[2, 2]
+    if trace > 0:
+        s = 2 * math.sqrt(trace + 1)
+        w, x, y, z = (
+            s / 4,
+            (m[2, 1] - m[1, 2]) / s,
+            (m[0, 2] - m[2, 0]) / s,
+            (m[1, 0] - m[0, 1]) / s,
+        )
+    elif m[0, 0] > m[1, 1] and m[0, 0] > m[2, 2]:
+        s = 2 * math.sqrt(1 + m[0, 0] - m[1, 1] - m[2, 2])
+        w, x, y, z = (
+            (m[2, 1] - m[1, 2]) / s,
+            s / 4,
+            (m[0, 1] + m[1, 0]) / s,
+            (m[0, 2] + m[2, 0]) / s,
+        )
+    elif m[1, 1] > m[2, 2]:
+        s = 2 * math.sqrt(1 + m[1, 1] - m[0, 0] - m[2, 2])
+        w, x, y, z = (
+            (m[0, 2] - m[2, 0]) / s,
+            (m[0, 1] + m[1, 0]) / s,
+            s / 4,
+            (m[1, 2] + m[2, 1]) / s,
+        )
+    else:
+        s = 2 * math.sqrt(1 + m[2, 2] - m[0, 0] - m[1, 1])
+        w, x, y, z = (
+            (m[1, 0] - m[0, 1]) / s,
+            (m[0, 2] + m[2, 0]) / s,
+            (m[1, 2] + m[2, 1]) / s,
+            s / 4,
+        )
+    return [x, y, z, w] if order == "xyzw" else [w, x, y, z]
+
+
 class NativeBody:
     """Write a declared body link (robots/body_mass.py) to every replica, and the canonical one back.
 
     ``body`` is ``body_declaration``'s record: the canonical link it was computed from and the new
-    mass, centre of mass and inertia tensor (about the centre, body axes). Before writing, the
-    simulator's canonical body is read and must equal the record's canonical link, with an identity
-    centre-of-mass orientation, so the written tensor is in the frame PhysX reads it in; every write
-    is read back.
+    mass, centre of mass and inertia tensor (about the centre, body axes). PhysX reports a link's
+    centre of mass as a pose (position and orientation) and its inertia in that pose's frame. Before
+    writing, the canonical body is read and turned into body axes (R I R^T) with the quaternion order
+    that reproduces the record's canonical link; a mismatch under both orders stops the run and names
+    the values. The declared body is then written in the convention the canonical readback shows:
+    principal axes (a rotated pose with a diagonal inertia) when PhysX stored the canonical body that
+    way, the canonical pose's frame otherwise. Every write is read back the same way, and the exact
+    canonical readback is written back at the end.
     """
+
+    POSITION_ATOL_M = 1e-6
+    INERTIA_ATOL = 1e-7  # kg m^2; the body's moments are 0.007 to 0.05
 
     def __init__(self, env, body):
         self.env, self.body = env, body
         self.index = env.native_body_names.index("body")
         self.canonical = None
+        self.order = None
+        self.principal = None
         self.written = False
-
-    def values(self, canonical=False):
-        import torch
-
-        key = "old_" if canonical else ""
-        mass = torch.tensor(self.body[key + "mass_kg"], dtype=torch.float32)
-        com = torch.tensor([*self.body[key + "com_m"], 0.0, 0.0, 0.0, 1.0], dtype=torch.float32)
-        inertia = torch.tensor(self.body[key + "inertia"], dtype=torch.float32)
-        return mass, com, inertia.reshape(9)
 
     def read(self):
         env, b = self.env, self.index
         return (
-            env.get("get_masses")[:, b].cpu(),
-            env.get("get_coms")[:, b].cpu(),
-            env.get("get_inertias")[:, b].cpu(),
+            env.get("get_masses")[:, b].cpu().double().numpy(),
+            env.get("get_coms")[:, b].cpu().double().numpy(),
+            env.get("get_inertias")[:, b].cpu().double().numpy(),
         )
 
-    def check(self, canonical=False):
-        """Raise unless every replica holds the body (or the canonical one); return the largest error."""
-        import torch
+    def expected(self, canonical=False):
+        import numpy as np
 
-        actual = self.read()
-        want = self.values(canonical)
-        errors = []
-        for name, got, expected in zip(("mass", "com", "inertia"), actual, want):
-            expected = expected.expand_as(got)
-            if not torch.allclose(got, expected, rtol=1e-5, atol=1e-7):
-                raise ValueError(
-                    f"Native body {name} readback differs from the "
-                    + ("canonical model" if canonical else "written body")
-                )
-            errors.append(float((got - expected).abs().max()))
-        return max(errors)
+        key = "old_" if canonical else ""
+        return (
+            float(self.body[key + "mass_kg"]),
+            np.asarray(self.body[key + "com_m"], dtype=float),
+            np.asarray(self.body[key + "inertia"], dtype=float),
+        )
+
+    def body_axes(self, com, inertia, order):
+        """Each replica's centre of mass and inertia tensor in body axes, from a PhysX readback."""
+        import numpy as np
+
+        tensors = []
+        for pose, flat in zip(com, inertia):
+            r = rotation(pose[3:], order)
+            tensors.append(r @ np.asarray(flat).reshape(3, 3) @ r.T)
+        return com[:, :3], np.stack(tensors)
+
+    def mismatch(self, canonical=False, order=None):
+        """None when every replica holds the expected body under ``order``, else what differs."""
+        import numpy as np
+
+        masses, com, inertia = self.read()
+        mass, position, tensor = self.expected(canonical)
+        positions, tensors = self.body_axes(com, inertia, order or self.order)
+        problems = []
+        if not np.allclose(masses, mass, rtol=1e-5, atol=1e-7):
+            problems.append(f"mass {masses[0]!r} vs {mass!r}")
+        if not np.allclose(positions, position, rtol=0, atol=self.POSITION_ATOL_M):
+            problems.append(f"centre of mass {positions[0].tolist()} vs {position.tolist()}")
+        if not np.allclose(tensors, tensor, rtol=1e-4, atol=self.INERTIA_ATOL):
+            problems.append(
+                f"inertia in body axes {tensors[0].round(9).tolist()} vs {tensor.round(9).tolist()}"
+                f" (pose {com[0].tolist()}, readback {inertia[0].tolist()})"
+            )
+        if problems:
+            return "; ".join(problems)
+        return None
+
+    def check(self, canonical=False):
+        """Raise unless every replica holds the body (or the canonical one); return the largest errors."""
+        import numpy as np
+
+        problem = self.mismatch(canonical)
+        if problem is not None:
+            target = "canonical model" if canonical else "written body"
+            raise ValueError(f"Native body readback differs from the {target}: {problem}")
+        masses, com, inertia = self.read()
+        mass, position, tensor = self.expected(canonical)
+        positions, tensors = self.body_axes(com, inertia, self.order)
+        return {
+            "mass_kg": float(np.abs(masses - mass).max()),
+            "centre_of_mass_m": float(np.abs(positions - position).max()),
+            "inertia_body_axes": float(np.abs(tensors - tensor).max()),
+        }
+
+    def learn_convention(self):
+        """Find the quaternion order that turns the canonical readback into the model's body."""
+        import numpy as np
+
+        problems = {}
+        for order in ("xyzw", "wxyz"):
+            problem = self.mismatch(canonical=True, order=order)
+            if problem is None:
+                self.order = order
+                break
+            problems[order] = problem
+        else:
+            raise ValueError(
+                "Native body readback differs from the canonical model under both quaternion orders: "
+                + "; ".join(f"{order}: {text}" for order, text in problems.items())
+            )
+        masses, com, inertia = self.read()
+        self.canonical = (masses.copy(), com.copy(), inertia.copy())
+        off = inertia[:, [1, 2, 3, 5, 6, 7]]
+        self.principal = bool(np.all(np.abs(off) <= 1e-9 * np.abs(inertia).max()))
+
+    def pose_and_inertia(self, rows_com):
+        """The declared body's pose and inertia (9 values) in PhysX's convention, per replica."""
+        import numpy as np
+
+        _, position, tensor = self.expected()
+        poses, inertias = [], []
+        for pose in rows_com:
+            if self.principal:
+                values, vectors = np.linalg.eigh(tensor)
+                if np.linalg.det(vectors) < 0:
+                    vectors[:, 0] = -vectors[:, 0]
+                frame, local = vectors, np.diag(values)
+            else:
+                frame = rotation(pose[3:], self.order)
+                local = frame.T @ tensor @ frame
+            poses.append([*position, *quaternion(frame, self.order)])
+            inertias.append(local.reshape(9))
+        return np.asarray(poses), np.asarray(inertias)
 
     def write(self, canonical=False):
         import torch
@@ -166,18 +306,29 @@ class NativeBody:
         masses, coms, inertias = (
             env.get(g).cpu() for g in ("get_masses", "get_coms", "get_inertias")
         )
-        mass, com, inertia = self.values(canonical)
-        masses[:, b], coms[:, b], inertias[:, b] = mass, com, inertia
+        if canonical:
+            mass, pose, inertia = self.canonical
+        else:
+            mass = self.expected()[0]
+            pose, inertia = self.pose_and_inertia(self.canonical[1])
+        masses[:, b] = torch.as_tensor(mass, dtype=masses.dtype)
+        coms[:, b] = torch.as_tensor(pose, dtype=coms.dtype)
+        inertias[:, b] = torch.as_tensor(inertia, dtype=inertias.dtype)
         env.write_body(masses, coms, inertias, rows)
 
     def apply(self):
         """Check the canonical body, write the declared one and read it back; once per run."""
         if self.written:
             return None
+        self.learn_convention()
         canonical = self.check(canonical=True)
         self.write()
         self.written = True
         return {
+            "quaternion_order": self.order,
+            "principal_axes": self.principal,
+            "canonical_pose": self.canonical[1][0].tolist(),
+            "canonical_inertia_readback": self.canonical[2][0].tolist(),
             "canonical_readback_max_error": canonical,
             "written_readback_max_error": self.check(),
         }

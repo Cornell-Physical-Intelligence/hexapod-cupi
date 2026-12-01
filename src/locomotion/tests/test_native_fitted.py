@@ -234,8 +234,43 @@ class NativeBodyTests(unittest.TestCase):
         randomizer = fitted_dynamics.NativeRandomizer(
             env, DynamicsRandomization(), body_declaration("nylon_0.75", MODEL)
         )
-        with self.assertRaises(ValueError):
+        with self.assertRaises(ValueError) as caught:
             randomizer.reset(torch.arange(3))
+        # The error names the values under both quaternion orders.
+        self.assertIn("xyzw", str(caught.exception))
+        self.assertIn("wxyz", str(caught.exception))
+
+    def test_a_principal_axes_canonical_body_in_wxyz_order_is_read_and_written_alike(self):
+        # PhysX may keep the centre of mass as a rotated pose with a diagonal inertia; the body
+        # axes tensor R diag R^T is then the model's, and the declared body is written the same way.
+        env = FakeEnv()
+        link = next(x for x in MODEL["links"] if x["name"] == "body")
+        values, vectors = np.linalg.eigh(np.asarray(link["inertia"]))
+        if np.linalg.det(vectors) < 0:
+            vectors[:, 0] = -vectors[:, 0]
+        quat = fitted_dynamics.quaternion(vectors, "wxyz")
+        env.store["get_coms"][:, 0, 3:] = torch.tensor(quat)
+        env.store["get_inertias"][:, 0] = torch.tensor(np.diag(values).reshape(9))
+        before = {k: env.store[k].clone() for k in ("get_masses", "get_coms", "get_inertias")}
+        body = body_declaration("nylon_0.75", MODEL)
+        randomizer = fitted_dynamics.NativeRandomizer(env, DynamicsRandomization(), body)
+        randomizer.reset(torch.arange(3))
+        readback = randomizer.body_readback
+        self.assertEqual((readback["quaternion_order"], readback["principal_axes"]), ("wxyz", True))
+        inertia = env.store["get_inertias"][0, 0].double().numpy().reshape(3, 3)
+        self.assertLess(np.abs(inertia - np.diag(np.diag(inertia))).max(), 1e-12)
+        randomizer.restore()
+        for key, value in before.items():
+            self.assertTrue(torch.equal(env.store[key], value), key)
+
+    def test_quaternion_round_trip(self):
+        rng = np.random.default_rng(1)
+        for order in ("xyzw", "wxyz"):
+            for _ in range(20):
+                q, _ = np.linalg.qr(rng.normal(size=(3, 3)))
+                q = q * np.sign(np.linalg.det(q))
+                back = fitted_dynamics.rotation(fitted_dynamics.quaternion(q, order), order)
+                np.testing.assert_allclose(back, q, atol=1e-12)
 
 
 class PredictorAndDistillationTests(unittest.TestCase):
