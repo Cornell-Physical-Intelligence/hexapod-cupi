@@ -163,7 +163,6 @@ if reached admission; then
     --one "$ONE/run/standing" --batch "$BATCH/run/standing" --output "$ADMISSION/candidate" \
     --inputs "$ADMISSION/base_inputs.json") > "$OUT/admission.log" 2>&1 || die "admission failed ($OUT/admission.log)"
   [[ -f $ADMISSION/candidate/inputs.json ]] || die "no admission inputs"
-  setfacl -R -m u:1000:rX "$ADMISSION"
   done_mark admission "$(sha "$ADMISSION/candidate/inputs.json")"
 else
   need_done admission
