@@ -230,15 +230,40 @@ class NativeBodyTests(unittest.TestCase):
 
     def test_a_canonical_body_other_than_the_model_is_refused(self):
         env = FakeEnv()
-        env.store["get_coms"][:, 0, 3:] = torch.tensor([0.0, 0.0, 0.7071068, 0.7071068])
+        swapped = env.store["get_inertias"][:, 0].reshape(-1, 3, 3).clone()
+        swapped[:, [0, 1]] = swapped[:, [1, 0]]
+        swapped[:, :, [0, 1]] = swapped[:, :, [1, 0]]
+        env.store["get_inertias"][:, 0] = swapped.reshape(-1, 9)
         randomizer = fitted_dynamics.NativeRandomizer(
             env, DynamicsRandomization(), body_declaration("nylon_0.75", MODEL)
         )
         with self.assertRaises(ValueError) as caught:
             randomizer.reset(torch.arange(3))
-        # The error names the values under both quaternion orders.
-        self.assertIn("xyzw", str(caught.exception))
-        self.assertIn("wxyz", str(caught.exception))
+        # The error names the values under every convention it tried.
+        for name in ("body", "pose xyzw", "pose wxyz"):
+            self.assertIn(name, str(caught.exception))
+
+    def test_sparks_readback_body_axes_tensor_with_a_principal_axes_pose(self):
+        # What Isaac Sim on Spark reported for the canonical body (bm0n_smoke_20261201): the
+        # inertia in body axes and the pose orientation (x, y, z, w) on the tensor's principal axes.
+        env = FakeEnv()
+        env.store["get_coms"][:, 0, 3:] = torch.tensor(
+            [0.7071138620376587, 0.7070996761322021, 1.643598807277158e-05, 4.408900349517353e-05]
+        )
+        before = {k: env.store[k].clone() for k in ("get_masses", "get_coms", "get_inertias")}
+        body = body_declaration("nylon_0.75", MODEL)
+        randomizer = fitted_dynamics.NativeRandomizer(env, DynamicsRandomization(), body)
+        randomizer.reset(torch.arange(3))
+        readback = randomizer.body_readback
+        self.assertEqual((readback["convention"], readback["quaternion_order"]), ("body", "xyzw"))
+        written = env.store["get_inertias"][0, 0].double().numpy().reshape(3, 3)
+        np.testing.assert_allclose(written, np.asarray(body["inertia"]), atol=1e-8)
+        frame = fitted_dynamics.rotation(env.store["get_coms"][0, 0, 3:].double().numpy(), "xyzw")
+        local = frame.T @ np.asarray(body["inertia"]) @ frame
+        self.assertLess(np.abs(local - np.diag(np.diag(local))).max(), 1e-7)
+        randomizer.restore()
+        for key, value in before.items():
+            self.assertTrue(torch.equal(env.store[key], value), key)
 
     def test_a_principal_axes_canonical_body_in_wxyz_order_is_read_and_written_alike(self):
         # PhysX may keep the centre of mass as a rotated pose with a diagonal inertia; the body
@@ -256,7 +281,10 @@ class NativeBodyTests(unittest.TestCase):
         randomizer = fitted_dynamics.NativeRandomizer(env, DynamicsRandomization(), body)
         randomizer.reset(torch.arange(3))
         readback = randomizer.body_readback
-        self.assertEqual((readback["quaternion_order"], readback["principal_axes"]), ("wxyz", True))
+        self.assertEqual(
+            (readback["convention"], readback["quaternion_order"], readback["principal_axes"]),
+            ("pose", "wxyz", True),
+        )
         inertia = env.store["get_inertias"][0, 0].double().numpy().reshape(3, 3)
         self.assertLess(np.abs(inertia - np.diag(np.diag(inertia))).max(), 1e-12)
         randomizer.restore()

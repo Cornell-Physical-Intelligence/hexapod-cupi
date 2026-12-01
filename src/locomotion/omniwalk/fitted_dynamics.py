@@ -172,13 +172,15 @@ class NativeBody:
 
     ``body`` is ``body_declaration``'s record: the canonical link it was computed from and the new
     mass, centre of mass and inertia tensor (about the centre, body axes). PhysX reports a link's
-    centre of mass as a pose (position and orientation) and its inertia in that pose's frame. Before
-    writing, the canonical body is read and turned into body axes (R I R^T) with the quaternion order
-    that reproduces the record's canonical link; a mismatch under both orders stops the run and names
-    the values. The declared body is then written in the convention the canonical readback shows:
-    principal axes (a rotated pose with a diagonal inertia) when PhysX stored the canonical body that
-    way, the canonical pose's frame otherwise. Every write is read back the same way, and the exact
-    canonical readback is written back at the end.
+    centre of mass as a pose (position and orientation) and an inertia readback. On Spark's Isaac Sim
+    (smoke bm0n_smoke_20261201, 2026-12-01) the readback is the full tensor in body axes, and the pose
+    orientation is the tensor's principal axes as an (x, y, z, w) quaternion: the "body" convention,
+    tried first. The "pose" conventions (the tensor in the pose's frame, either quaternion order) are
+    kept as fallbacks. Before writing, the canonical body must read back as the record's canonical link
+    under one convention; otherwise the run stops and names the values. The declared body is written in
+    that convention (under "body": its body-axes tensor with its own principal axes as the pose
+    orientation), every write is read back the same way, and the exact canonical readback is written
+    back at the end.
     """
 
     POSITION_ATOL_M = 1e-6
@@ -188,6 +190,7 @@ class NativeBody:
         self.env, self.body = env, body
         self.index = env.native_body_names.index("body")
         self.canonical = None
+        self.mode = None  # "body" or "pose"
         self.order = None
         self.principal = None
         self.written = False
@@ -210,23 +213,26 @@ class NativeBody:
             np.asarray(self.body[key + "inertia"], dtype=float),
         )
 
-    def body_axes(self, com, inertia, order):
+    def body_axes(self, com, inertia, mode, order):
         """Each replica's centre of mass and inertia tensor in body axes, from a PhysX readback."""
         import numpy as np
 
+        if mode == "body":
+            return com[:, :3], np.asarray(inertia).reshape(-1, 3, 3)
         tensors = []
         for pose, flat in zip(com, inertia):
             r = rotation(pose[3:], order)
             tensors.append(r @ np.asarray(flat).reshape(3, 3) @ r.T)
         return com[:, :3], np.stack(tensors)
 
-    def mismatch(self, canonical=False, order=None):
-        """None when every replica holds the expected body under ``order``, else what differs."""
+    def mismatch(self, canonical=False, mode=None, order=None):
+        """None when every replica holds the expected body under the convention, else what differs."""
         import numpy as np
 
         masses, com, inertia = self.read()
         mass, position, tensor = self.expected(canonical)
-        positions, tensors = self.body_axes(com, inertia, order or self.order)
+        mode = mode or self.mode
+        positions, tensors = self.body_axes(com, inertia, mode, order or self.order)
         problems = []
         if not np.allclose(masses, mass, rtol=1e-5, atol=1e-7):
             problems.append(f"mass {masses[0]!r} vs {mass!r}")
@@ -251,33 +257,63 @@ class NativeBody:
             raise ValueError(f"Native body readback differs from the {target}: {problem}")
         masses, com, inertia = self.read()
         mass, position, tensor = self.expected(canonical)
-        positions, tensors = self.body_axes(com, inertia, self.order)
+        positions, tensors = self.body_axes(com, inertia, self.mode, self.order)
         return {
             "mass_kg": float(np.abs(masses - mass).max()),
             "centre_of_mass_m": float(np.abs(positions - position).max()),
             "inertia_body_axes": float(np.abs(tensors - tensor).max()),
         }
 
+    @staticmethod
+    def principal_frame(tensor, like=None):
+        """Eigenvectors of a tensor as a proper rotation; column signs follow ``like`` when given."""
+        import numpy as np
+
+        _, vectors = np.linalg.eigh(tensor)
+        if like is not None:
+            for k in range(3):
+                if vectors[:, k] @ like[:, k] < 0:
+                    vectors[:, k] = -vectors[:, k]
+        if np.linalg.det(vectors) < 0:
+            weakest = (
+                int(np.argmin([abs(vectors[:, k] @ like[:, k]) for k in range(3)]))
+                if like is not None
+                else 0
+            )
+            vectors[:, weakest] = -vectors[:, weakest]
+        return vectors
+
     def learn_convention(self):
-        """Find the quaternion order that turns the canonical readback into the model's body."""
+        """Find the convention that turns the canonical readback into the model's body."""
         import numpy as np
 
         problems = {}
-        for order in ("xyzw", "wxyz"):
-            problem = self.mismatch(canonical=True, order=order)
+        for mode, order in (("body", None), ("pose", "xyzw"), ("pose", "wxyz")):
+            problem = self.mismatch(canonical=True, mode=mode, order=order or "xyzw")
             if problem is None:
-                self.order = order
+                self.mode, self.order = mode, order
                 break
-            problems[order] = problem
+            problems[f"{mode} {order or ''}".strip()] = problem
         else:
             raise ValueError(
-                "Native body readback differs from the canonical model under both quaternion orders: "
-                + "; ".join(f"{order}: {text}" for order, text in problems.items())
+                "Native body readback differs from the canonical model under every convention: "
+                + "; ".join(f"{name}: {text}" for name, text in problems.items())
             )
         masses, com, inertia = self.read()
         self.canonical = (masses.copy(), com.copy(), inertia.copy())
-        off = inertia[:, [1, 2, 3, 5, 6, 7]]
-        self.principal = bool(np.all(np.abs(off) <= 1e-9 * np.abs(inertia).max()))
+        if self.mode == "body":
+            # The pose orientation is the tensor's principal axes; find the order that says so.
+            tensor = self.expected(canonical=True)[2]
+            frame = self.principal_frame(tensor)
+            for order in ("xyzw", "wxyz"):
+                r = rotation(com[0, 3:], order)
+                if np.allclose(np.abs(r.T @ frame), np.eye(3), atol=1e-3):
+                    self.order = order
+                    break
+            self.principal = self.order is not None
+        else:
+            off = inertia[:, [1, 2, 3, 5, 6, 7]]
+            self.principal = bool(np.all(np.abs(off) <= 1e-9 * np.abs(inertia).max()))
 
     def pose_and_inertia(self, rows_com):
         """The declared body's pose and inertia (9 values) in PhysX's convention, per replica."""
@@ -286,6 +322,17 @@ class NativeBody:
         _, position, tensor = self.expected()
         poses, inertias = [], []
         for pose in rows_com:
+            if self.mode == "body":
+                # The body-axes tensor; the orientation is its principal axes, signed like the
+                # canonical one, or the canonical orientation when its order could not be told.
+                if self.order is None:
+                    poses.append([*position, *pose[3:]])
+                else:
+                    like = rotation(pose[3:], self.order)
+                    frame = self.principal_frame(tensor, like)
+                    poses.append([*position, *quaternion(frame, self.order)])
+                inertias.append(np.asarray(tensor).reshape(9))
+                continue
             if self.principal:
                 values, vectors = np.linalg.eigh(tensor)
                 if np.linalg.det(vectors) < 0:
@@ -325,6 +372,7 @@ class NativeBody:
         self.write()
         self.written = True
         return {
+            "convention": self.mode,
             "quaternion_order": self.order,
             "principal_axes": self.principal,
             "canonical_pose": self.canonical[1][0].tolist(),
