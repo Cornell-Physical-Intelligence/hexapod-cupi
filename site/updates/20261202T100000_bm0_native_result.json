@@ -1,0 +1,22 @@
+{
+  "id": "20261202T100000_bm0_native_result",
+  "date": "2026-12-02T10:00:00.000000Z",
+  "title": "bm0 trained and judged natively: 26 of 26 in all four native walking-requirements runs",
+  "summary": "The bm0 chain ran end to end on the native simulator (Isaac Lab on Spark) from the natively trained v70 odometry policy at u1200: input collection under four fitted axes (258,047 inputs), predictor B on Spark's CPU (held-out error 0.063 / 0.092 at one / two controls against 0.287 / 0.314 with no prediction), 2000 PPO updates with the predictor in front and all five leg-stand fitted axes including a 1-2 control action delay, then 1000 DAgger updates into one actor on the nylon + 0.75 kg body. Main's walking-requirements judge (stage2_flat, 26 cases, one robot per case, seed 20261110) passes bm0 in all 26 cases natively on the standard and the nylon body, with the fitted values off and on: worst drift 0.068-0.077 m against 0.10, worst tilt 0.75-1.10 deg against 1.7, stopping distance at most 0.015 m against 0.05, routes ending 0.062-0.065 m from their goals against 0.12. The applied torque reaches the 1.6 N m bound, the motors' rated cap, in every run. Native evaluation binds the checkpoint's training seed, so there is one test seed. The small records, checkpoints and judgements are in records/bm0_native_20261201c; the 400 Hz captures stay on Spark under a read-only SHA256SUMS.",
+  "areas": [
+    "locomotion",
+    "sim2real",
+    "verification"
+  ],
+  "next": "Merge the native port with main's Step 7 native randomization (#107), which changes the same environment, CLI and launcher files; run bm0 on the leg stand or robot; ask the requirements owners whether the 1.6 N m torque bound, equal to the rated motor cap, is meant to be reachable.",
+  "changes": [
+    "records/bm0_native_20261201c/*"
+  ],
+  "evidence": [
+    "records/bm0_native_20261201c/README.md",
+    "records/bm0_native_20261201c/chain_record.txt",
+    "records/bm0_native_20261201c/judges/own_fitted/judgement.json",
+    "records/bm0_native_20261201c/judges/standard_canonical/judgement.json"
+  ],
+  "no_project_impact": false
+}

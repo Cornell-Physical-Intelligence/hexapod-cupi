@@ -1,0 +1,2279 @@
+{
+  "mode": "evaluate",
+  "status": "completed",
+  "identity": {
+    "schema": "hexapod_locomotion_ppo_v2",
+    "source_files": {
+      "__init__.py": "c82a5695bd2575afdaae01eb84bb3c06ddffe42529d201bbe43726ae8859e350",
+      "amp/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "amp/features.py": "b4913d59e31304330904f6aad87809ea85be45498a8627fa3cfd0f4c28e207bb",
+      "dynamics.py": "64976197321da3a33b48432874d496c62e8a8609c446ca4a7d567ef3fd3d2303",
+      "evaluation/__init__.py": "2243c2b5bbd9185d952c18c40384ee4a73b56cd8e4bf5d47831ca97b9802e76c",
+      "evaluation/admission.py": "81002005b4419c95a596fc1319831eee3a0415927774bfb743eefd291051f551",
+      "evaluation/camera.py": "8591da4e98dc170a6bcc8e7e1ed6d1963325ddbad24d14e3e29ebcec949b3c8d",
+      "evaluation/capture.py": "596e6f79eb05c9761feb7b9c96aa8fe86ce536217f477f3554718d22a22cbf77",
+      "evaluation/checkpoint.py": "67e289fde91cdecd79755491032bf16e8617e4adcbe0c9e15fb4324a5e0fac67",
+      "evaluation/force_metrics.py": "ea898f44a1b206bbfdc53ca84b7b80bbd796d029bfc94d9fa48aff98ba3feb65",
+      "evaluation/loads.py": "1a903c9a55027a8d1df4d817d5096865c647505d20f768df180927b183719f90",
+      "evaluation/noise_probe.py": "4d6a0e8d1ccd03c0393a4716b38e4be6d430cb3274097a9fa5bf6a4728d7bbbb",
+      "evaluation/ppo_diagnostics.py": "be3f6d37528029ef596d8b01edee335242489f226b67886f9d84b1efb24afa16",
+      "evaluation/requirement_cases.py": "92e4c0c6490a45dad5e1ae3c88ba9920612349accf1c5435ac9db06ff6a40c6c",
+      "evaluation/requirements.py": "3fbe5b93967fe0af4b055c2434fadeb99244f2d0304ebafb754ac7070cc047a0",
+      "evaluation/runner.py": "28dd71065a2c41d88f3543839eeed750ce1801a47917873bf2c21cd273499c6c",
+      "evaluation/task_metrics.py": "9936174c927f10c09ca48988bb1f3803a3c3a1ffdc2924340288689cedeb10c4",
+      "omniwalk/__init__.py": "93656a153605e4dc2543dd764968260b8a692d51d7491277aeb66960ecc55bca",
+      "omniwalk/adapter.py": "3d64c2b83ae19ff0424d1af731f6172bde6d33dea39e9ae66ba7c3025eacd1cd",
+      "omniwalk/agents/__init__.py": "cde18e74d4c3d992d40e59a7705fc218b83f998563f56bdf648b2343b052c917",
+      "omniwalk/agents/rsl_rl_ppo_cfg.py": "2a646a353f024741b09436f4870388ca0587c3396b37337098150f2ae2f758c5",
+      "omniwalk/destination_task.py": "37caf5085b867c6ffa5ed9d76f5f401ce8508e16dbade43a3b8d33fb702598e0",
+      "omniwalk/env.py": "d19cddcac87d4c93488d8d85e05b9991688a8ed86787f09b306eb70d3213a13f",
+      "omniwalk/env_cfg.py": "6bc9c84956332b80a5d91d29fce169442bf7dc3f8b1d7b92c8b3db14ef873135",
+      "omniwalk/fitted_dynamics.py": "444ce4c2ce7f0373acbab37c83ffd752e9c011f2e90f8c5e69bd317d839e80c2",
+      "omniwalk/mdp/__init__.py": "512ddd45731678752dda1f755d71ccfebc53eb5eed3d66bf5c240bd57276e9ae",
+      "omniwalk/mdp/actions.py": "e19a1992389643f236a9e12ddbb2fb2b6db3ffa6d39362389576a45c4424c134",
+      "omniwalk/mdp/commands.py": "7da16f8960fedbbcbbf43365d37eabcd67101307e083ffbadcc659a3722f08c9",
+      "omniwalk/mdp/destination.py": "80d47a5801cb384c91a4031e3868273fde18b5ccae3c6a3f2ba664136cc844a9",
+      "omniwalk/mdp/destination_inputs.py": "ce08367faf4a7ef147e978c31156fbddc6e40cba49b1944beb0c0fc90b230a40",
+      "omniwalk/mdp/footfall.py": "834de1fd31e3af002bef844040e9e8ae81d166a507bd93f999c64c4a770eaa73",
+      "omniwalk/mdp/frames.py": "297e9fb18d43ad017a55130af0f7a9e9170e862f8c2ef49846e8aa1e3658271f",
+      "omniwalk/mdp/gait.py": "2e580cbdfd23f7c3d3dd2556fa2d60638f4c7050b7b0dd54059c4a46a4e43c8a",
+      "omniwalk/mdp/loads.py": "261c4c1b8ebeb4a09c3137fe91e67a180fc6fcc43e9be74d8c826fbf5bcf492c",
+      "omniwalk/mdp/observations.py": "911dbc8940adcf1dfe4fb748ed25c59aec8693f6b3690607b22fa476817823c4",
+      "omniwalk/mdp/odometry.py": "1487b2c1e65e0f5f7036c7c2b8fa89b30e75c78f9958f5f87df7ab21b2729065",
+      "omniwalk/mdp/rewards.py": "0cc66ffaae2e5becc138ad0a01315f16118ebaedbfc354ea13ab3d15bcdfc368",
+      "omniwalk/mdp/slope.py": "cc7d3484f0a56f090bc14ea482da82f86aa3a436d478e0717fcd969b02352d3e",
+      "omniwalk/mdp/state.py": "153741f738c691639f8e5288861e4f4400be0f10de3c1d9044a5ad67747ac681",
+      "omniwalk/mdp/terminations.py": "f701dfc49c90b5bdc0301fd2f14eaaa01ed767a8c328a20da0132d07b210e910",
+      "omniwalk/task.py": "5e03b419dc68d7282355ae6e11cd210b2a3014e50421c3b8019c1aadc4e2f5d6",
+      "randomization.py": "d5823da07b49d8e7c1fff602fbabed18f50809cec7e6da488e0c82bfd33cab24",
+      "rl/__init__.py": "f7dbc1986429c9c6468a16929010d7178e6c98f61525da903c42cec006373402",
+      "rl/delay_predictor.py": "aa222b2aeb362dff40089e5037cdc28503f9d1547aef6024286c237a0988a7c7",
+      "rl/destination_wrapper.py": "68dabf5241e3ed65a34272ab1ee1a3b01f25b02fd48d12acaf7b6e0a35d54217",
+      "rl/distill.py": "c177d0975d5e5a4f4b4bcf700ab1964c1b15d1b6392abf2896f56eb1e433e0ac",
+      "rl/ppo.py": "94ff144c4bd9dec9d1f9905febed6a747f64aece25240856f4c98610a68210d9",
+      "rl/sim2real.py": "c7ea4ea20dee44d05178f22d717ef08711a7ba873a8f5708e9404576c0b35b49",
+      "rl/wrapper.py": "a1142d705ec452d0c41fa33e49c0f8491489610aca7a93d74e028ff628c480d9",
+      "robots/__init__.py": "6bcb4a3685a100854a6edce79b30417b96fc98d76f9979ae6e5efc285136ccff",
+      "robots/actuator.py": "b833a08033479237213506e9dfebf2384281bf54ad3e3fc528f033098d621cdc",
+      "robots/body_center_parts.py": "4d89c850a5e318a36ef44c5e93f8a3988967c88607d1584a0794d087e7a4279b",
+      "robots/body_mass.py": "5a64ca821c4e101a2a9b423c0e3602939aeeb7453df7880cdff9e4c384c180d7",
+      "robots/hexapod.py": "848bfa26879bca4b8bfee096d74e95ddcef25d8b402e3c66556c71c5c1d68bdf",
+      "robots/rs05.py": "10d91c9f23ec7b457971a1a0fb3a858bb739ac657a27b3503ebc0c8526c5f486",
+      "runtime/__init__.py": "94075da66bf7a0d57cc2eabaa64ef5d0d0deb56740320205876122991ff25d0f",
+      "runtime/bundle.py": "2c9b3a81e45382406ed78414559612a2360f8a0abd18e2ab378d4c76b21bd968",
+      "runtime/controller.py": "f5e077f7ce5f034d1630a1530346b3916d14a353e3a1490defc386bd6cae036f",
+      "runtime/export.py": "c3746811107a585b365613420984eb7cb2669f71d24e28c76044be95fabb1cfc",
+      "runtime/hardware.py": "3233ac8d6b3c9f9304d058496bf75dbd3cc0e6a683b81cf43196ace89cd413f3",
+      "runtime/inputs.py": "59009ffbcff6d8bebad2a6345f328c0f28e882a7c50d6d4513f9d70fbfd72932",
+      "scripts/__init__.py": "80c0440039bd9ddabd972a267fe98b4fb00f187fa5bec7164b31220d99d82718",
+      "scripts/cli.py": "be76caf5aa4eeb7242802e2fb779b194df9ab6e55fcafd0b4d4e7b62efa8b55a",
+      "scripts/diagnose.py": "04255afd82a3e2f6df0b4066c258405f51e6f1caffe6876daaeab45fca9aeda9",
+      "scripts/play.py": "15c4a37551805b44f9dbb6a02fd5041e2338fa61ba1b27260994cea417d67310",
+      "scripts/train.py": "a74b64305cbfd7a3a413852ba295f1d0f7116a1cde89d0d74b809c10f95ed903",
+      "spark/__init__.py": "26e705a5e8cb7f5201430de63b6a0892ff244f1a87b907aa1c4bbf146e45aa9e",
+      "spark/inputs.py": "11eb5abba264cb159d59bcfedba136e999d98f9819f7dc5b4028dd589e4d6ec2",
+      "spark/launch.py": "a8ef37ea8b696c46f1e479b5e3b4ea0e6e39efa8fc800df7d1872f580569b5ab",
+      "spark/pack.py": "99d9a17d1d05767210601bfdc31089f2cec9a326953ec597fd1d47c8dc34c061",
+      "spark/prepare.py": "fbaa92248408d80ea815d30c051fd37223a94795708c41d524b6fab5999b8b2a",
+      "spark/safety.py": "824cd7e30cdf0ab8b717f7b3219cff988df205381cde623b491d084e2250c303",
+      "spark/sources.py": "5660f0cd00ac180004e825822cb4d061bfca074781472986906e033a70d9071c",
+      "spark/validation.py": "ca94a2d513965651302f38f783c9314090bf93a86b2ff0edc28a2f52180bdd0b",
+      "sysid/__init__.py": "490c775e6e273352d78aad9e7a6dcb977992f6a505238c1a15b87afc43c967d6",
+      "sysid/height_log.py": "2c63c64e6c0fed195826add84d4e582326496f0796e8afd0d1c58535f914db6f",
+      "sysid/leg_fit.py": "445a16cd1e4498c76aa5377783a6ff504a2b3716ffa016e85f991a7fa38c2dbd",
+      "sysid/leg_record.py": "44ddf50a89fcbe47fefaeb3fe1582a05b9f94fbbdb9fc8db24e761b9ca71a547",
+      "sysid/leg_sim.py": "c5cc3b00fe7cf54209fa3c422517fa0644a389f39e3a23361a415fbcd2239ed9",
+      "sysid/leg_video.py": "9bb568cde24561cfd0f1fc7cd4bf2dc0bc76907ef95342460469ed72bed55229",
+      "sysid/stand_view.py": "73ad5c9fb4c81e379ff4c8f084fe89d897d8c2f71ce69010862a7be007f49e6d",
+      "terrain.py": "8b80f9c1151bfe9f764bedbb5e58051f194200eba1dcac1d29a4d0d01b013ec7"
+    },
+    "runtime_sources": {
+      "schema": "hexapod_runtime_sources_v2",
+      "files": {
+        "contracts/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "contracts/command.py": "9e1bc6ca77e32d9bf56d013e53578de76abb63a5f84920875203b0258f62ee65",
+        "contracts/pose.py": "732d3dce015ce4f495dbb9e2f16bb1018c84186ee7594dca06da26886c30d2dd",
+        "contracts/release.py": "e86cc88c99392be75909c9b52e4d2ba3074aa4d4e3823bbba2b7f33ac3ff91db",
+        "locomotion/__init__.py": "c82a5695bd2575afdaae01eb84bb3c06ddffe42529d201bbe43726ae8859e350",
+        "locomotion/amp/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "locomotion/amp/features.py": "b4913d59e31304330904f6aad87809ea85be45498a8627fa3cfd0f4c28e207bb",
+        "locomotion/dynamics.py": "64976197321da3a33b48432874d496c62e8a8609c446ca4a7d567ef3fd3d2303",
+        "locomotion/evaluation/__init__.py": "2243c2b5bbd9185d952c18c40384ee4a73b56cd8e4bf5d47831ca97b9802e76c",
+        "locomotion/evaluation/admission.py": "81002005b4419c95a596fc1319831eee3a0415927774bfb743eefd291051f551",
+        "locomotion/evaluation/camera.py": "8591da4e98dc170a6bcc8e7e1ed6d1963325ddbad24d14e3e29ebcec949b3c8d",
+        "locomotion/evaluation/capture.py": "596e6f79eb05c9761feb7b9c96aa8fe86ce536217f477f3554718d22a22cbf77",
+        "locomotion/evaluation/checkpoint.py": "67e289fde91cdecd79755491032bf16e8617e4adcbe0c9e15fb4324a5e0fac67",
+        "locomotion/evaluation/force_metrics.py": "ea898f44a1b206bbfdc53ca84b7b80bbd796d029bfc94d9fa48aff98ba3feb65",
+        "locomotion/evaluation/loads.py": "1a903c9a55027a8d1df4d817d5096865c647505d20f768df180927b183719f90",
+        "locomotion/evaluation/noise_probe.py": "4d6a0e8d1ccd03c0393a4716b38e4be6d430cb3274097a9fa5bf6a4728d7bbbb",
+        "locomotion/evaluation/ppo_diagnostics.py": "be3f6d37528029ef596d8b01edee335242489f226b67886f9d84b1efb24afa16",
+        "locomotion/evaluation/requirement_cases.py": "92e4c0c6490a45dad5e1ae3c88ba9920612349accf1c5435ac9db06ff6a40c6c",
+        "locomotion/evaluation/requirements.py": "3fbe5b93967fe0af4b055c2434fadeb99244f2d0304ebafb754ac7070cc047a0",
+        "locomotion/evaluation/runner.py": "28dd71065a2c41d88f3543839eeed750ce1801a47917873bf2c21cd273499c6c",
+        "locomotion/evaluation/task_metrics.py": "9936174c927f10c09ca48988bb1f3803a3c3a1ffdc2924340288689cedeb10c4",
+        "locomotion/omniwalk/__init__.py": "93656a153605e4dc2543dd764968260b8a692d51d7491277aeb66960ecc55bca",
+        "locomotion/omniwalk/adapter.py": "3d64c2b83ae19ff0424d1af731f6172bde6d33dea39e9ae66ba7c3025eacd1cd",
+        "locomotion/omniwalk/agents/__init__.py": "cde18e74d4c3d992d40e59a7705fc218b83f998563f56bdf648b2343b052c917",
+        "locomotion/omniwalk/agents/rsl_rl_ppo_cfg.py": "2a646a353f024741b09436f4870388ca0587c3396b37337098150f2ae2f758c5",
+        "locomotion/omniwalk/destination_task.py": "37caf5085b867c6ffa5ed9d76f5f401ce8508e16dbade43a3b8d33fb702598e0",
+        "locomotion/omniwalk/env.py": "d19cddcac87d4c93488d8d85e05b9991688a8ed86787f09b306eb70d3213a13f",
+        "locomotion/omniwalk/env_cfg.py": "6bc9c84956332b80a5d91d29fce169442bf7dc3f8b1d7b92c8b3db14ef873135",
+        "locomotion/omniwalk/fitted_dynamics.py": "444ce4c2ce7f0373acbab37c83ffd752e9c011f2e90f8c5e69bd317d839e80c2",
+        "locomotion/omniwalk/mdp/__init__.py": "512ddd45731678752dda1f755d71ccfebc53eb5eed3d66bf5c240bd57276e9ae",
+        "locomotion/omniwalk/mdp/actions.py": "e19a1992389643f236a9e12ddbb2fb2b6db3ffa6d39362389576a45c4424c134",
+        "locomotion/omniwalk/mdp/commands.py": "7da16f8960fedbbcbbf43365d37eabcd67101307e083ffbadcc659a3722f08c9",
+        "locomotion/omniwalk/mdp/destination.py": "80d47a5801cb384c91a4031e3868273fde18b5ccae3c6a3f2ba664136cc844a9",
+        "locomotion/omniwalk/mdp/destination_inputs.py": "ce08367faf4a7ef147e978c31156fbddc6e40cba49b1944beb0c0fc90b230a40",
+        "locomotion/omniwalk/mdp/footfall.py": "834de1fd31e3af002bef844040e9e8ae81d166a507bd93f999c64c4a770eaa73",
+        "locomotion/omniwalk/mdp/frames.py": "297e9fb18d43ad017a55130af0f7a9e9170e862f8c2ef49846e8aa1e3658271f",
+        "locomotion/omniwalk/mdp/gait.py": "2e580cbdfd23f7c3d3dd2556fa2d60638f4c7050b7b0dd54059c4a46a4e43c8a",
+        "locomotion/omniwalk/mdp/loads.py": "261c4c1b8ebeb4a09c3137fe91e67a180fc6fcc43e9be74d8c826fbf5bcf492c",
+        "locomotion/omniwalk/mdp/observations.py": "911dbc8940adcf1dfe4fb748ed25c59aec8693f6b3690607b22fa476817823c4",
+        "locomotion/omniwalk/mdp/odometry.py": "1487b2c1e65e0f5f7036c7c2b8fa89b30e75c78f9958f5f87df7ab21b2729065",
+        "locomotion/omniwalk/mdp/rewards.py": "0cc66ffaae2e5becc138ad0a01315f16118ebaedbfc354ea13ab3d15bcdfc368",
+        "locomotion/omniwalk/mdp/slope.py": "cc7d3484f0a56f090bc14ea482da82f86aa3a436d478e0717fcd969b02352d3e",
+        "locomotion/omniwalk/mdp/state.py": "153741f738c691639f8e5288861e4f4400be0f10de3c1d9044a5ad67747ac681",
+        "locomotion/omniwalk/mdp/terminations.py": "f701dfc49c90b5bdc0301fd2f14eaaa01ed767a8c328a20da0132d07b210e910",
+        "locomotion/omniwalk/task.py": "5e03b419dc68d7282355ae6e11cd210b2a3014e50421c3b8019c1aadc4e2f5d6",
+        "locomotion/randomization.py": "d5823da07b49d8e7c1fff602fbabed18f50809cec7e6da488e0c82bfd33cab24",
+        "locomotion/rl/__init__.py": "f7dbc1986429c9c6468a16929010d7178e6c98f61525da903c42cec006373402",
+        "locomotion/rl/delay_predictor.py": "aa222b2aeb362dff40089e5037cdc28503f9d1547aef6024286c237a0988a7c7",
+        "locomotion/rl/destination_wrapper.py": "68dabf5241e3ed65a34272ab1ee1a3b01f25b02fd48d12acaf7b6e0a35d54217",
+        "locomotion/rl/distill.py": "c177d0975d5e5a4f4b4bcf700ab1964c1b15d1b6392abf2896f56eb1e433e0ac",
+        "locomotion/rl/ppo.py": "94ff144c4bd9dec9d1f9905febed6a747f64aece25240856f4c98610a68210d9",
+        "locomotion/rl/sim2real.py": "c7ea4ea20dee44d05178f22d717ef08711a7ba873a8f5708e9404576c0b35b49",
+        "locomotion/rl/wrapper.py": "a1142d705ec452d0c41fa33e49c0f8491489610aca7a93d74e028ff628c480d9",
+        "locomotion/robots/__init__.py": "6bcb4a3685a100854a6edce79b30417b96fc98d76f9979ae6e5efc285136ccff",
+        "locomotion/robots/actuator.py": "b833a08033479237213506e9dfebf2384281bf54ad3e3fc528f033098d621cdc",
+        "locomotion/robots/body_center_parts.py": "4d89c850a5e318a36ef44c5e93f8a3988967c88607d1584a0794d087e7a4279b",
+        "locomotion/robots/body_mass.py": "5a64ca821c4e101a2a9b423c0e3602939aeeb7453df7880cdff9e4c384c180d7",
+        "locomotion/robots/hexapod.py": "848bfa26879bca4b8bfee096d74e95ddcef25d8b402e3c66556c71c5c1d68bdf",
+        "locomotion/robots/rs05.py": "10d91c9f23ec7b457971a1a0fb3a858bb739ac657a27b3503ebc0c8526c5f486",
+        "locomotion/runtime/__init__.py": "94075da66bf7a0d57cc2eabaa64ef5d0d0deb56740320205876122991ff25d0f",
+        "locomotion/runtime/bundle.py": "2c9b3a81e45382406ed78414559612a2360f8a0abd18e2ab378d4c76b21bd968",
+        "locomotion/runtime/controller.py": "f5e077f7ce5f034d1630a1530346b3916d14a353e3a1490defc386bd6cae036f",
+        "locomotion/runtime/export.py": "c3746811107a585b365613420984eb7cb2669f71d24e28c76044be95fabb1cfc",
+        "locomotion/runtime/hardware.py": "3233ac8d6b3c9f9304d058496bf75dbd3cc0e6a683b81cf43196ace89cd413f3",
+        "locomotion/runtime/inputs.py": "59009ffbcff6d8bebad2a6345f328c0f28e882a7c50d6d4513f9d70fbfd72932",
+        "locomotion/scripts/__init__.py": "80c0440039bd9ddabd972a267fe98b4fb00f187fa5bec7164b31220d99d82718",
+        "locomotion/scripts/cli.py": "be76caf5aa4eeb7242802e2fb779b194df9ab6e55fcafd0b4d4e7b62efa8b55a",
+        "locomotion/scripts/diagnose.py": "04255afd82a3e2f6df0b4066c258405f51e6f1caffe6876daaeab45fca9aeda9",
+        "locomotion/scripts/play.py": "15c4a37551805b44f9dbb6a02fd5041e2338fa61ba1b27260994cea417d67310",
+        "locomotion/scripts/train.py": "a74b64305cbfd7a3a413852ba295f1d0f7116a1cde89d0d74b809c10f95ed903",
+        "locomotion/spark/__init__.py": "26e705a5e8cb7f5201430de63b6a0892ff244f1a87b907aa1c4bbf146e45aa9e",
+        "locomotion/spark/inputs.py": "11eb5abba264cb159d59bcfedba136e999d98f9819f7dc5b4028dd589e4d6ec2",
+        "locomotion/spark/launch.py": "a8ef37ea8b696c46f1e479b5e3b4ea0e6e39efa8fc800df7d1872f580569b5ab",
+        "locomotion/spark/pack.py": "99d9a17d1d05767210601bfdc31089f2cec9a326953ec597fd1d47c8dc34c061",
+        "locomotion/spark/prepare.py": "fbaa92248408d80ea815d30c051fd37223a94795708c41d524b6fab5999b8b2a",
+        "locomotion/spark/safety.py": "824cd7e30cdf0ab8b717f7b3219cff988df205381cde623b491d084e2250c303",
+        "locomotion/spark/sources.py": "5660f0cd00ac180004e825822cb4d061bfca074781472986906e033a70d9071c",
+        "locomotion/spark/validation.py": "ca94a2d513965651302f38f783c9314090bf93a86b2ff0edc28a2f52180bdd0b",
+        "locomotion/sysid/__init__.py": "490c775e6e273352d78aad9e7a6dcb977992f6a505238c1a15b87afc43c967d6",
+        "locomotion/sysid/height_log.py": "2c63c64e6c0fed195826add84d4e582326496f0796e8afd0d1c58535f914db6f",
+        "locomotion/sysid/leg_fit.py": "445a16cd1e4498c76aa5377783a6ff504a2b3716ffa016e85f991a7fa38c2dbd",
+        "locomotion/sysid/leg_record.py": "44ddf50a89fcbe47fefaeb3fe1582a05b9f94fbbdb9fc8db24e761b9ca71a547",
+        "locomotion/sysid/leg_sim.py": "c5cc3b00fe7cf54209fa3c422517fa0644a389f39e3a23361a415fbcd2239ed9",
+        "locomotion/sysid/leg_video.py": "9bb568cde24561cfd0f1fc7cd4bf2dc0bc76907ef95342460469ed72bed55229",
+        "locomotion/sysid/stand_view.py": "73ad5c9fb4c81e379ff4c8f084fe89d897d8c2f71ce69010862a7be007f49e6d",
+        "locomotion/terrain.py": "8b80f9c1151bfe9f764bedbb5e58051f194200eba1dcac1d29a4d0d01b013ec7",
+        "navigation/__init__.py": "a0d58a1aa80fb47462ff0055c0c77182bb8cb2b0e7933ae268e63ea7501ce608",
+        "navigation/producer.py": "65d00cf8f9e17ce64a01fe291885299778f62f9d42aef4f36949ddafd0c7149f",
+        "navigation/waypoint.py": "0cdde8c293454a6e2a98fa98fef5b4599a12557e89fde74ab4e8ffffbeada480",
+        "triton/__init__.py": "2673acf4f87c35559c03dbeac156fa54b96410ff3d1b1915a4e95e6e51616aaf",
+        "configs/walking_requirements.json": "eb6622e701d222f14128a941ba9143e17d00db957f755162b4ff796b0ed2f87a"
+      }
+    },
+    "model_sha256": "7126935b35398d2a7f03271335a8a1b8f2059354af2b19d9474f22b8e73e4881",
+    "usd_sha256": "3be98420adc7923923757d6557d8492d5930f84128c1b1366b9c6db1bb03207c",
+    "stance_sha256": "830cb07c0fdb3d80af82476d8e6e88f25440cfd2e9255ac1e16327ac826d259c",
+    "geometry_sha256": "b2adbfb4310c9aeea4f52bf7854c97b5304fd99a28452ad41c80b98e495d5d31",
+    "geometry_extrema_sha256": "268c7c072e3d84febed10000f31b4e99baf55bea461a713e42fb1137cda1e2ce",
+    "config": {
+      "num_envs": 1,
+      "spacing_m": 2.0,
+      "physics_dt": 0.0025,
+      "decimation": 8,
+      "episode_seconds": 60.0,
+      "action_scale_rad": 0.35,
+      "target_slew_rad": 0.04,
+      "reset_height_m": 0.08161108940839767,
+      "command_forward_mps": 0.1,
+      "command_left_mps": 0.0,
+      "command_yaw_rad_s": 0.0,
+      "seed": 20261110,
+      "record_motion_features": true,
+      "render": true,
+      "device": "cuda:0",
+      "floor": "isaaclab_mesh",
+      "floor_contact_offset_m": null,
+      "floor_rest_offset_m": null,
+      "terrain_spec_path": null,
+      "terrain_mesh_resolution_m": 0.08,
+      "terrain_spawn": false,
+      "schema": "canonical_paper_walk_experiment_v1",
+      "actor_width": 231,
+      "critic_width": 234,
+      "amp_width": 61,
+      "joint_names": [
+        "lf_coxa_yaw",
+        "lf_femur_pitch",
+        "lf_tibia_pitch",
+        "lm_coxa_yaw",
+        "lm_femur_pitch",
+        "lm_tibia_pitch",
+        "lr_coxa_yaw",
+        "lr_femur_pitch",
+        "lr_tibia_pitch",
+        "rf_coxa_yaw",
+        "rf_femur_pitch",
+        "rf_tibia_pitch",
+        "rm_coxa_yaw",
+        "rm_femur_pitch",
+        "rm_tibia_pitch",
+        "rr_coxa_yaw",
+        "rr_femur_pitch",
+        "rr_tibia_pitch"
+      ],
+      "legs": [
+        "lf",
+        "lm",
+        "lr",
+        "rf",
+        "rm",
+        "rr"
+      ]
+    },
+    "motion_prior": false,
+    "behavior_cloning": false,
+    "seed": 20261110,
+    "rsl_rl_required_version": "5.0.1",
+    "adapter_sha256": "a1142d705ec452d0c41fa33e49c0f8491489610aca7a93d74e028ff628c480d9",
+    "entry_sha256": "a74b64305cbfd7a3a413852ba295f1d0f7116a1cde89d0d74b809c10f95ed903",
+    "reward_version": "noise_sized_tripod_schedule_v4_yaw_gate_destination_experimental",
+    "learner": "ppo",
+    "networks": "mlp",
+    "experiment": "destination_v70",
+    "body": {
+      "name": "nylon_0.75",
+      "nylon_kg_m3": 1140.0,
+      "added_kg": 0.75,
+      "parts_sha256": "166182ae8a6dd61f223bbfcd26bcf1236d75ebfc80af3db4eb54da10c4fd7f84",
+      "old_mass_kg": 1.908769948166834,
+      "old_com_m": [
+        -2.8658317076464076e-05,
+        6.187055940040584e-05,
+        0.0253998766595915
+      ],
+      "old_inertia": [
+        [
+          0.03823988177790232,
+          -4.866638525226038e-07,
+          -9.644485557203241e-07
+        ],
+        [
+          -4.866638525226038e-07,
+          0.014013376547788507,
+          1.3880750207400213e-06
+        ],
+        [
+          -9.644485557203241e-07,
+          1.3880750207400213e-06,
+          0.049507701613664225
+        ]
+      ],
+      "mass_kg": 1.7222281600361884,
+      "com_m": [
+        -4.2900466388243915e-05,
+        8.914414381412252e-05,
+        0.026208938844698857
+      ],
+      "inertia": [
+        [
+          0.020155240127994294,
+          3.1106484275381924e-06,
+          -1.0276002866407276e-06
+        ],
+        [
+          3.1106484275381924e-06,
+          0.0072814245914293784,
+          1.5284933535261597e-06
+        ],
+        [
+          -1.0276002866407276e-06,
+          1.5284933535261597e-06,
+          0.026055074690460808
+        ]
+      ],
+      "robot_mass_kg": 7.279546447095142
+    },
+    "physics_source_files": {
+      "__init__.py": "c82a5695bd2575afdaae01eb84bb3c06ddffe42529d201bbe43726ae8859e350",
+      "dynamics.py": "64976197321da3a33b48432874d496c62e8a8609c446ca4a7d567ef3fd3d2303",
+      "evaluation/__init__.py": "2243c2b5bbd9185d952c18c40384ee4a73b56cd8e4bf5d47831ca97b9802e76c",
+      "evaluation/admission.py": "81002005b4419c95a596fc1319831eee3a0415927774bfb743eefd291051f551",
+      "evaluation/capture.py": "596e6f79eb05c9761feb7b9c96aa8fe86ce536217f477f3554718d22a22cbf77",
+      "omniwalk/__init__.py": "93656a153605e4dc2543dd764968260b8a692d51d7491277aeb66960ecc55bca",
+      "omniwalk/adapter.py": "3d64c2b83ae19ff0424d1af731f6172bde6d33dea39e9ae66ba7c3025eacd1cd",
+      "omniwalk/env.py": "d19cddcac87d4c93488d8d85e05b9991688a8ed86787f09b306eb70d3213a13f",
+      "omniwalk/env_cfg.py": "6bc9c84956332b80a5d91d29fce169442bf7dc3f8b1d7b92c8b3db14ef873135",
+      "omniwalk/fitted_dynamics.py": "444ce4c2ce7f0373acbab37c83ffd752e9c011f2e90f8c5e69bd317d839e80c2",
+      "omniwalk/mdp/__init__.py": "512ddd45731678752dda1f755d71ccfebc53eb5eed3d66bf5c240bd57276e9ae",
+      "omniwalk/mdp/actions.py": "e19a1992389643f236a9e12ddbb2fb2b6db3ffa6d39362389576a45c4424c134",
+      "omniwalk/mdp/frames.py": "297e9fb18d43ad017a55130af0f7a9e9170e862f8c2ef49846e8aa1e3658271f",
+      "omniwalk/mdp/loads.py": "261c4c1b8ebeb4a09c3137fe91e67a180fc6fcc43e9be74d8c826fbf5bcf492c",
+      "omniwalk/mdp/observations.py": "911dbc8940adcf1dfe4fb748ed25c59aec8693f6b3690607b22fa476817823c4",
+      "omniwalk/mdp/state.py": "153741f738c691639f8e5288861e4f4400be0f10de3c1d9044a5ad67747ac681",
+      "omniwalk/mdp/terminations.py": "f701dfc49c90b5bdc0301fd2f14eaaa01ed767a8c328a20da0132d07b210e910",
+      "robots/__init__.py": "6bcb4a3685a100854a6edce79b30417b96fc98d76f9979ae6e5efc285136ccff",
+      "robots/actuator.py": "b833a08033479237213506e9dfebf2384281bf54ad3e3fc528f033098d621cdc",
+      "robots/hexapod.py": "848bfa26879bca4b8bfee096d74e95ddcef25d8b402e3c66556c71c5c1d68bdf",
+      "robots/rs05.py": "10d91c9f23ec7b457971a1a0fb3a858bb739ac657a27b3503ebc0c8526c5f486",
+      "terrain.py": "8b80f9c1151bfe9f764bedbb5e58051f194200eba1dcac1d29a4d0d01b013ec7"
+    },
+    "physics_config": {
+      "physics_dt": 0.0025,
+      "decimation": 8,
+      "spacing_m": 2.0,
+      "target_slew_rad": 0.04,
+      "action_scale_rad": 0.35,
+      "solver_position_iterations": 32,
+      "solver_velocity_iterations": 0,
+      "floor": "isaaclab_mesh",
+      "floor_contact_offset_m": null,
+      "floor_rest_offset_m": null,
+      "filter_collisions": true,
+      "material_friction": [
+        1.0,
+        1.0
+      ],
+      "restitution": 0.0,
+      "external_forces_every_iteration": true,
+      "neutral_joint_position_rad": [
+        0.0,
+        -0.3,
+        0.4,
+        0.0,
+        -0.3,
+        0.4,
+        0.0,
+        -0.3,
+        0.4,
+        0.0,
+        -0.3,
+        0.4,
+        0.0,
+        -0.3,
+        0.4,
+        0.0,
+        -0.3,
+        0.4
+      ],
+      "reset_root_height_m": 0.10280231400684256
+    },
+    "standing_admission": {
+      "schema": "hexapod_locomotion_standing_admission_v1",
+      "num_envs": 128,
+      "model_sha256": "7126935b35398d2a7f03271335a8a1b8f2059354af2b19d9474f22b8e73e4881",
+      "usd_sha256": "3be98420adc7923923757d6557d8492d5930f84128c1b1366b9c6db1bb03207c",
+      "physics_source_files": {
+        "__init__.py": "c82a5695bd2575afdaae01eb84bb3c06ddffe42529d201bbe43726ae8859e350",
+        "dynamics.py": "64976197321da3a33b48432874d496c62e8a8609c446ca4a7d567ef3fd3d2303",
+        "evaluation/__init__.py": "2243c2b5bbd9185d952c18c40384ee4a73b56cd8e4bf5d47831ca97b9802e76c",
+        "evaluation/admission.py": "81002005b4419c95a596fc1319831eee3a0415927774bfb743eefd291051f551",
+        "evaluation/capture.py": "596e6f79eb05c9761feb7b9c96aa8fe86ce536217f477f3554718d22a22cbf77",
+        "omniwalk/__init__.py": "93656a153605e4dc2543dd764968260b8a692d51d7491277aeb66960ecc55bca",
+        "omniwalk/adapter.py": "3d64c2b83ae19ff0424d1af731f6172bde6d33dea39e9ae66ba7c3025eacd1cd",
+        "omniwalk/env.py": "d19cddcac87d4c93488d8d85e05b9991688a8ed86787f09b306eb70d3213a13f",
+        "omniwalk/env_cfg.py": "6bc9c84956332b80a5d91d29fce169442bf7dc3f8b1d7b92c8b3db14ef873135",
+        "omniwalk/fitted_dynamics.py": "444ce4c2ce7f0373acbab37c83ffd752e9c011f2e90f8c5e69bd317d839e80c2",
+        "omniwalk/mdp/__init__.py": "512ddd45731678752dda1f755d71ccfebc53eb5eed3d66bf5c240bd57276e9ae",
+        "omniwalk/mdp/actions.py": "e19a1992389643f236a9e12ddbb2fb2b6db3ffa6d39362389576a45c4424c134",
+        "omniwalk/mdp/frames.py": "297e9fb18d43ad017a55130af0f7a9e9170e862f8c2ef49846e8aa1e3658271f",
+        "omniwalk/mdp/loads.py": "261c4c1b8ebeb4a09c3137fe91e67a180fc6fcc43e9be74d8c826fbf5bcf492c",
+        "omniwalk/mdp/observations.py": "911dbc8940adcf1dfe4fb748ed25c59aec8693f6b3690607b22fa476817823c4",
+        "omniwalk/mdp/state.py": "153741f738c691639f8e5288861e4f4400be0f10de3c1d9044a5ad67747ac681",
+        "omniwalk/mdp/terminations.py": "f701dfc49c90b5bdc0301fd2f14eaaa01ed767a8c328a20da0132d07b210e910",
+        "robots/__init__.py": "6bcb4a3685a100854a6edce79b30417b96fc98d76f9979ae6e5efc285136ccff",
+        "robots/actuator.py": "b833a08033479237213506e9dfebf2384281bf54ad3e3fc528f033098d621cdc",
+        "robots/hexapod.py": "848bfa26879bca4b8bfee096d74e95ddcef25d8b402e3c66556c71c5c1d68bdf",
+        "robots/rs05.py": "10d91c9f23ec7b457971a1a0fb3a858bb739ac657a27b3503ebc0c8526c5f486",
+        "terrain.py": "8b80f9c1151bfe9f764bedbb5e58051f194200eba1dcac1d29a4d0d01b013ec7"
+      },
+      "physics_config": {
+        "physics_dt": 0.0025,
+        "decimation": 8,
+        "spacing_m": 2.0,
+        "target_slew_rad": 0.04,
+        "action_scale_rad": 0.35,
+        "solver_position_iterations": 32,
+        "solver_velocity_iterations": 0,
+        "floor": "isaaclab_mesh",
+        "floor_contact_offset_m": null,
+        "floor_rest_offset_m": null,
+        "filter_collisions": true,
+        "material_friction": [
+          1.0,
+          1.0
+        ],
+        "restitution": 0.0,
+        "external_forces_every_iteration": true,
+        "neutral_joint_position_rad": [
+          0.0,
+          -0.3,
+          0.4,
+          0.0,
+          -0.3,
+          0.4,
+          0.0,
+          -0.3,
+          0.4,
+          0.0,
+          -0.3,
+          0.4,
+          0.0,
+          -0.3,
+          0.4,
+          0.0,
+          -0.3,
+          0.4
+        ],
+        "reset_root_height_m": 0.10280231400684256
+      },
+      "stance_sha256": "830cb07c0fdb3d80af82476d8e6e88f25440cfd2e9255ac1e16327ac826d259c",
+      "geometry_sha256": "b2adbfb4310c9aeea4f52bf7854c97b5304fd99a28452ad41c80b98e495d5d31",
+      "geometry_extrema_sha256": "268c7c072e3d84febed10000f31b4e99baf55bea461a713e42fb1137cda1e2ce",
+      "one": {
+        "report_path": "/standing_one/standing/standing_report.json",
+        "report_sha256": "c27dcae659baaa94442f7909ece847228f662818dcca4b51524504131f8d7d33",
+        "state_path": "/standing_one/state.json",
+        "state_sha256": "66348e748dc1e2a25216415a17b2e5f4e623736e023fcc4b233b19fe0b60585d"
+      },
+      "batch": {
+        "report_path": "/standing_batch/standing/standing_report.json",
+        "report_sha256": "879e89567aa1a414e43489ed939ccbe7bf9fa5aaaf19422a9551a8cd0d395cee",
+        "state_path": "/standing_batch/state.json",
+        "state_sha256": "9e864f066e5df334e73439b3eca1e98a8e453bf54a1b3a683199db309eca43f9"
+      }
+    },
+    "reward_task": "destination_v70",
+    "upstream_source_files": {
+      "runners/on_policy_runner.py": "39358a0a60219fdb360df7acddf80f6a382837aa58e2ec0ccf875df4afee4825",
+      "algorithms/ppo.py": "a2d35e7ad7b884c80b7434e7d2ce785a6da1e18d93c96f1179fbd3a208669f8c",
+      "models/mlp_model.py": "6219ebb3ed4df036dae7ff1c30d0fbb169eaaa659e44a659dd757a292124476b",
+      "storage/rollout_storage.py": "ececf28e7412d24867066829cc443acae811f034f8e63975b90343947779918d"
+    },
+    "ppo_config": {
+      "seed": 20261110,
+      "num_steps_per_env": 36,
+      "save_interval": 50,
+      "obs_groups": {
+        "actor": [
+          "policy"
+        ],
+        "critic": [
+          "critic"
+        ]
+      },
+      "actor": {
+        "class_name": "MLPModel",
+        "hidden_dims": [
+          256,
+          256,
+          128
+        ],
+        "activation": "elu",
+        "obs_normalization": false,
+        "distribution_cfg": {
+          "class_name": "locomotion.rl.ppo:BoundedMeanGaussian",
+          "init_std": 0.05,
+          "std_type": "log"
+        }
+      },
+      "critic": {
+        "class_name": "MLPModel",
+        "hidden_dims": [
+          256,
+          256,
+          128
+        ],
+        "activation": "elu",
+        "obs_normalization": false
+      },
+      "algorithm": {
+        "class_name": "locomotion.rl.ppo:CappedRatePPO",
+        "value_loss_coef": 1.0,
+        "use_clipped_value_loss": true,
+        "clip_param": 0.2,
+        "entropy_coef": 0.01,
+        "num_learning_epochs": 5,
+        "num_mini_batches": 6,
+        "learning_rate": 0.0001,
+        "schedule": "adaptive",
+        "gamma": 0.99,
+        "lam": 0.95,
+        "desired_kl": 0.01,
+        "max_grad_norm": 1.0,
+        "rnd_cfg": null,
+        "symmetry_cfg": null,
+        "learning_rate_max": 0.0001
+      },
+      "logger": "tensorboard",
+      "check_for_nan": true,
+      "exploration": {
+        "action_std_final": 0.05
+      },
+      "environment_wrapper": {
+        "observation_scaling": "fixed",
+        "command_segments": "bootstrap",
+        "gait_clock": 60,
+        "action_smoothing": "mean2",
+        "velocity_noise": 0.5,
+        "destination_input": "terrain_v2_odom",
+        "gait_clock_scaling": "speed_v1"
+      }
+    }
+  },
+  "errors": [],
+  "stage2_complete": false,
+  "runtime_binding": {
+    "runtime_tree_sha256": "4880c91887203c5fe7462611fb9a5e91ebdf46a7f22c16845f487eb941e5fff2"
+  },
+  "allocation": {
+    "profile": "flat_pilot_v1",
+    "max_wall_seconds": 21600.0
+  },
+  "experiment_logger": {
+    "backend": "tensorboard",
+    "wandb_project": null,
+    "wandb_mode": null
+  },
+  "evaluation": {
+    "schema": "hexapod_walking_requirements_judgement_v2",
+    "requirements_set": "stage2_flat",
+    "requirements_sha256": "eb6622e701d222f14128a941ba9143e17d00db957f755162b4ff796b0ed2f87a",
+    "checkpoint_sha256": [
+      "c5d5a526bf9120279cafad701329bb7936189ab8f80aef9e4b81fbd236433ad5"
+    ],
+    "cases": [
+      {
+        "case_id": "stand",
+        "command": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "route_m": null,
+        "holds": [],
+        "stop": null,
+        "route": null,
+        "checks": {
+          "tilt_deg": {
+            "value": 0.7508606207530013,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.4835540056228638,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "walk_0.025_0deg",
+        "command": [
+          0.025,
+          0.0,
+          0.0
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              0.02500000037252903,
+              0.0,
+              0.0
+            ],
+            "max_gap_m": 0.015310738269697654,
+            "end_gap_m": 0.0114655065019968
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.0035330311425236117,
+          "final_distance_m": 0.0035325241638270283,
+          "max_distance_m": 0.003562711851621464
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.015310738269697654,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.0035325241638270283,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.16963871579168574,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "walk_0.025_45deg",
+        "command": [
+          0.01767766952966369,
+          0.017677669529663688,
+          0.0
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              0.01767767034471035,
+              0.01767767034471035,
+              0.0
+            ],
+            "max_gap_m": 0.024514136631709624,
+            "end_gap_m": 0.019236457078794757
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.004637019690430184,
+          "final_distance_m": 0.004632905115912617,
+          "max_distance_m": 0.004690842917030825
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.024514136631709624,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.004632905115912617,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.29307860746126957,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "walk_0.025_90deg",
+        "command": [
+          1.5308084989341916e-18,
+          0.025,
+          0.0
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              1.5308084623338832e-18,
+              0.02500000037252903,
+              0.0
+            ],
+            "max_gap_m": 0.036271198339827705,
+            "end_gap_m": 0.03138743094160797
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.005614623328834307,
+          "final_distance_m": 0.005612743125394777,
+          "max_distance_m": 0.005655933948234283
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.036271198339827705,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.005612743125394777,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.3380556628532938,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "walk_0.025_135deg",
+        "command": [
+          -0.017677669529663688,
+          0.01767766952966369,
+          0.0
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              -0.01767767034471035,
+              0.01767767034471035,
+              0.0
+            ],
+            "max_gap_m": 0.03418805692316038,
+            "end_gap_m": 0.03033455226180646
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.006937151420592881,
+          "final_distance_m": 0.006934250753995394,
+          "max_distance_m": 0.006951376798308169
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.03418805692316038,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.006934250753995394,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.47854843105890554,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "walk_0.025_180deg",
+        "command": [
+          -0.025,
+          3.061616997868383e-18,
+          0.0
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              -0.02500000037252903,
+              3.0616169246677665e-18,
+              0.0
+            ],
+            "max_gap_m": 0.020535637038857597,
+            "end_gap_m": 0.020030031268530753
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.008216059014786949,
+          "final_distance_m": 0.00820637407470276,
+          "max_distance_m": 0.008499074326205463
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.020535637038857597,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.00820637407470276,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.46569286774933727,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "walk_0.025_225deg",
+        "command": [
+          -0.01767766952966369,
+          -0.017677669529663688,
+          0.0
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              -0.01767767034471035,
+              -0.01767767034471035,
+              0.0
+            ],
+            "max_gap_m": 0.019836380993783785,
+            "end_gap_m": 0.017483730751438435
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.007382752943065199,
+          "final_distance_m": 0.007412125281243953,
+          "max_distance_m": 0.007675231932283202
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.019836380993783785,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.007412125281243953,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.32516580358933916,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "walk_0.025_270deg",
+        "command": [
+          -4.592425496802574e-18,
+          -0.025,
+          0.0
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              -4.5924256971943795e-18,
+              -0.02500000037252903,
+              0.0
+            ],
+            "max_gap_m": 0.022331804434568697,
+            "end_gap_m": 0.020201405551345294
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.007639680801500546,
+          "final_distance_m": 0.007629845203239972,
+          "max_distance_m": 0.007652840996628061
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.022331804434568697,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.007629845203239972,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.4063679274502451,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "walk_0.025_315deg",
+        "command": [
+          0.017677669529663684,
+          -0.01767766952966369,
+          0.0
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              0.01767767034471035,
+              -0.01767767034471035,
+              0.0
+            ],
+            "max_gap_m": 0.019618137203895693,
+            "end_gap_m": 0.01900616290750404
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.003041634245942519,
+          "final_distance_m": 0.003039505605814239,
+          "max_distance_m": 0.003505166980906534
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.019618137203895693,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.003039505605814239,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.10440590152618068,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "walk_0.050_0deg",
+        "command": [
+          0.05,
+          0.0,
+          0.0
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              0.05000000074505806,
+              0.0,
+              0.0
+            ],
+            "max_gap_m": 0.03678003025105191,
+            "end_gap_m": 0.03570738152348373
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.0035059757085245963,
+          "final_distance_m": 0.0035065066167014876,
+          "max_distance_m": 0.0035261505934128753
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.03678003025105191,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.0035065066167014876,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.41981753053499515,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "walk_0.050_45deg",
+        "command": [
+          0.03535533905932738,
+          0.035355339059327376,
+          0.0
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              0.0353553406894207,
+              0.0353553406894207,
+              0.0
+            ],
+            "max_gap_m": 0.04614682887786345,
+            "end_gap_m": 0.03994375504140036
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.003836684797649335,
+          "final_distance_m": 0.0038384699856894994,
+          "max_distance_m": 0.0038448285606193637
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.04614682887786345,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.0038384699856894994,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.4912161966558636,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "walk_0.050_90deg",
+        "command": [
+          3.061616997868383e-18,
+          0.05,
+          0.0
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              3.0616169246677665e-18,
+              0.05000000074505806,
+              0.0
+            ],
+            "max_gap_m": 0.07650913792840337,
+            "end_gap_m": 0.06956566078800724
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.005069662571156253,
+          "final_distance_m": 0.0050639137530235755,
+          "max_distance_m": 0.006011108747431008
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.07650913792840337,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.0050639137530235755,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.3115855472458046,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "walk_0.050_135deg",
+        "command": [
+          -0.035355339059327376,
+          0.03535533905932738,
+          0.0
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              -0.0353553406894207,
+              0.0353553406894207,
+              0.0
+            ],
+            "max_gap_m": 0.0648946722059929,
+            "end_gap_m": 0.05974876658812732
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.007937155590472426,
+          "final_distance_m": 0.007937125283053133,
+          "max_distance_m": 0.007963299733436303
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.0648946722059929,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.007937125283053133,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.5002625415499958,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "walk_0.050_180deg",
+        "command": [
+          -0.05,
+          6.123233995736766e-18,
+          0.0
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              -0.05000000074505806,
+              6.123233849335533e-18,
+              0.0
+            ],
+            "max_gap_m": 0.04215966536274558,
+            "end_gap_m": 0.04205785847130131
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.01203204043517656,
+          "final_distance_m": 0.012005310714733472,
+          "max_distance_m": 0.012907324654130407
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.04215966536274558,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.012005310714733472,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.31848503314232873,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "walk_0.050_225deg",
+        "command": [
+          -0.03535533905932738,
+          -0.035355339059327376,
+          0.0
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              -0.0353553406894207,
+              -0.0353553406894207,
+              0.0
+            ],
+            "max_gap_m": 0.05038921007148666,
+            "end_gap_m": 0.050185566467694426
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.008912050515468254,
+          "final_distance_m": 0.008890587887758648,
+          "max_distance_m": 0.009502347291577246
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.05038921007148666,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.008890587887758648,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.1741143182884409,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "walk_0.050_270deg",
+        "command": [
+          -9.184850993605149e-18,
+          -0.05,
+          0.0
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              -9.184851394388759e-18,
+              -0.05000000074505806,
+              0.0
+            ],
+            "max_gap_m": 0.048539795593802754,
+            "end_gap_m": 0.0482729831853858
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.007177482918041411,
+          "final_distance_m": 0.007176752085547314,
+          "max_distance_m": 0.007904321296752994
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.048539795593802754,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.007176752085547314,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.23304919884873418,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "walk_0.050_315deg",
+        "command": [
+          0.03535533905932737,
+          -0.03535533905932738,
+          0.0
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              0.0353553406894207,
+              -0.0353553406894207,
+              0.0
+            ],
+            "max_gap_m": 0.03901918737622497,
+            "end_gap_m": 0.03901918737622497
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.00471212476355002,
+          "final_distance_m": 0.004690904510104046,
+          "max_distance_m": 0.004735392082661171
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.03901918737622497,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.004690904510104046,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.26287939412988887,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "turn_-0.20",
+        "command": [
+          0.0,
+          0.0,
+          -0.2
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              0.0,
+              0.0,
+              -0.20000000298023224
+            ],
+            "max_gap_m": 0.01668635960620107,
+            "end_gap_m": 0.01548663104648476
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.004863295674856619,
+          "final_distance_m": 0.00489231131196777,
+          "max_distance_m": 0.0048960772512893005
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.01668635960620107,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.00489231131196777,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.4636662183748812,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "turn_+0.20",
+        "command": [
+          0.0,
+          0.0,
+          0.2
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              0.0,
+              0.0,
+              0.20000000298023224
+            ],
+            "max_gap_m": 0.011644033563780465,
+            "end_gap_m": 0.010928341715776928
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.00746375836161653,
+          "final_distance_m": 0.0074656877435179975,
+          "max_distance_m": 0.007593516033477566
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.011644033563780465,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.0074656877435179975,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.48120546396411784,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "arc_-0.15",
+        "command": [
+          0.04,
+          0.0,
+          -0.15
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              0.03999999910593033,
+              0.0,
+              -0.15000000596046448
+            ],
+            "max_gap_m": 0.047712295901996486,
+            "end_gap_m": 0.04285669132394741
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.002518150681291565,
+          "final_distance_m": 0.002524532720867053,
+          "max_distance_m": 0.0025264568486717265
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.047712295901996486,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.002524532720867053,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.22526949152532705,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "arc_+0.15",
+        "command": [
+          0.04,
+          0.0,
+          0.15
+        ],
+        "route_m": null,
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 1000,
+            "command": [
+              0.03999999910593033,
+              0.0,
+              0.15000000596046448
+            ],
+            "max_gap_m": 0.020863795571172995,
+            "end_gap_m": 0.01876105546937519
+          }
+        ],
+        "stop": {
+          "stop_control": 1000,
+          "settle_distance_m": 0.006818608300304746,
+          "final_distance_m": 0.006817849183544291,
+          "max_distance_m": 0.007095403080627964
+        },
+        "route": null,
+        "checks": {
+          "drift_per_hold_m": {
+            "value": 0.020863795571172995,
+            "bound": 0.1,
+            "pass": true
+          },
+          "stopping_distance_m": {
+            "value": 0.006817849183544291,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.668750507362751,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "route_forward_0.5m",
+        "command": null,
+        "route_m": [
+          [
+            0.5,
+            0.0
+          ]
+        ],
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 429,
+            "command": [
+              0.05000000074505806,
+              0.0,
+              0.0
+            ],
+            "max_gap_m": 0.015966860902273138,
+            "end_gap_m": 0.013501816510077674
+          }
+        ],
+        "stop": {
+          "stop_control": 429,
+          "settle_distance_m": 0.005016053872059589,
+          "final_distance_m": 0.005702176588170288,
+          "max_distance_m": 0.007588492287050912
+        },
+        "route": {
+          "goal_world_m": [
+            2.844304406343534e-05,
+            -0.4998488279955217
+          ],
+          "stopped_controls": 1771,
+          "stay_window_controls": 1000,
+          "arrived": true,
+          "final_distance_m": 0.06023677909324496,
+          "stay_distance_max_m": 0.06071491686537119
+        },
+        "checks": {
+          "stopping_distance_m": {
+            "value": 0.005702176588170288,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.5261731539901341,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          },
+          "stop_position_m": {
+            "value": 0.06071491686537119,
+            "bound": 0.12,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "route_diagonal_0.5m",
+        "command": null,
+        "route_m": [
+          [
+            0.3536,
+            0.3536
+          ]
+        ],
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 427,
+            "command": [
+              0.0353553406894207,
+              0.0353553406894207,
+              0.0
+            ],
+            "max_gap_m": 0.021937850944474178,
+            "end_gap_m": 0.01720467207367327
+          }
+        ],
+        "stop": {
+          "stop_control": 427,
+          "settle_distance_m": 0.006916759122383676,
+          "final_distance_m": 0.0071863113126541586,
+          "max_distance_m": 0.008224159784716632
+        },
+        "route": {
+          "goal_world_m": [
+            0.3536350871534097,
+            -0.35345263971074287
+          ],
+          "stopped_controls": 1773,
+          "stay_window_controls": 1000,
+          "arrived": true,
+          "final_distance_m": 0.06412652657958687,
+          "stay_distance_max_m": 0.06416047117632898
+        },
+        "checks": {
+          "stopping_distance_m": {
+            "value": 0.0071863113126541586,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.6010812832136464,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          },
+          "stop_position_m": {
+            "value": 0.06416047117632898,
+            "bound": 0.12,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "route_left_0.5m",
+        "command": null,
+        "route_m": [
+          [
+            0.0,
+            0.5
+          ]
+        ],
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 410,
+            "command": [
+              3.0616169246677665e-18,
+              0.05000000074505806,
+              0.0
+            ],
+            "max_gap_m": 0.0377370876712979,
+            "end_gap_m": 0.03225570887979294
+          }
+        ],
+        "stop": {
+          "stop_control": 410,
+          "settle_distance_m": 0.005727807533653979,
+          "final_distance_m": 0.005293315457420562,
+          "max_distance_m": 0.005759480247254394
+        },
+        "route": {
+          "goal_world_m": [
+            0.49993103310392595,
+            -5.538760538045516e-05
+          ],
+          "stopped_controls": 1790,
+          "stay_window_controls": 1000,
+          "arrived": true,
+          "final_distance_m": 0.061762060578451794,
+          "stay_distance_max_m": 0.0618058954438218
+        },
+        "checks": {
+          "stopping_distance_m": {
+            "value": 0.005293315457420562,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.2457797644320822,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          },
+          "stop_position_m": {
+            "value": 0.0618058954438218,
+            "bound": 0.12,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "route_back_0.5m",
+        "command": null,
+        "route_m": [
+          [
+            -0.5,
+            0.0
+          ]
+        ],
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 435,
+            "command": [
+              -0.05000000074505806,
+              6.123233849335533e-18,
+              0.0
+            ],
+            "max_gap_m": 0.013597694679515021,
+            "end_gap_m": 0.006521509509665694
+          }
+        ],
+        "stop": {
+          "stop_control": 435,
+          "settle_distance_m": 0.014252108041869056,
+          "final_distance_m": 0.014503488951149423,
+          "max_distance_m": 0.015613010514969832
+        },
+        "route": {
+          "goal_world_m": [
+            0.00018397195731248797,
+            0.49980376279157174
+          ],
+          "stopped_controls": 1765,
+          "stay_window_controls": 1000,
+          "arrived": true,
+          "final_distance_m": 0.04888013074134502,
+          "stay_distance_max_m": 0.04934165484869867
+        },
+        "checks": {
+          "stopping_distance_m": {
+            "value": 0.014503488951149423,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.36344102983974436,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          },
+          "stop_position_m": {
+            "value": 0.04934165484869867,
+            "bound": 0.12,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      },
+      {
+        "case_id": "route_L_0.8m",
+        "command": null,
+        "route_m": [
+          [
+            0.4,
+            0.0
+          ],
+          [
+            0.4,
+            0.4
+          ]
+        ],
+        "holds": [
+          {
+            "first_control": 0,
+            "controls": 333,
+            "command": [
+              0.05000000074505806,
+              0.0,
+              0.0
+            ],
+            "max_gap_m": 0.014342428962458253,
+            "end_gap_m": 0.010780568352808235
+          },
+          {
+            "first_control": 333,
+            "controls": 300,
+            "command": [
+              3.0616169246677665e-18,
+              0.05000000074505806,
+              0.0
+            ],
+            "max_gap_m": 0.02991874850871502,
+            "end_gap_m": 0.022342184341466727
+          },
+          {
+            "first_control": 633,
+            "controls": 39,
+            "command": [
+              0.0353553406894207,
+              0.0353553406894207,
+              0.0
+            ],
+            "max_gap_m": 0.009235028994373562,
+            "end_gap_m": 0.006565254412667804
+          }
+        ],
+        "stop": {
+          "stop_control": 672,
+          "settle_distance_m": 0.006740905853502047,
+          "final_distance_m": 0.006146089648172775,
+          "max_distance_m": 0.009422812491662482
+        },
+        "route": {
+          "goal_world_m": [
+            0.40001964136387613,
+            -0.3998136278573692
+          ],
+          "stopped_controls": 2128,
+          "stay_window_controls": 1000,
+          "arrived": true,
+          "final_distance_m": 0.06235265171404743,
+          "stay_distance_max_m": 0.06241819982896044
+        },
+        "checks": {
+          "stopping_distance_m": {
+            "value": 0.006146089648172775,
+            "bound": 0.05,
+            "pass": true
+          },
+          "tilt_deg": {
+            "value": 0.6399272820253159,
+            "bound": 1.7,
+            "pass": true
+          },
+          "applied_torque_nm": {
+            "value": 1.600000023841858,
+            "bound": 1.6,
+            "pass": true
+          },
+          "stop_position_m": {
+            "value": 0.06241819982896044,
+            "bound": 0.12,
+            "pass": true
+          }
+        },
+        "failed_checks": [],
+        "pass": true
+      }
+    ],
+    "judged_cases": 26,
+    "failed_cases": [],
+    "pass": true,
+    "allocation": {
+      "schema": "hexapod_requirements_allocation_v1",
+      "requirements_set": "stage2_flat",
+      "requirements_sha256": "eb6622e701d222f14128a941ba9143e17d00db957f755162b4ff796b0ed2f87a",
+      "judge_sha256": "3fbe5b93967fe0af4b055c2434fadeb99244f2d0304ebafb754ac7070cc047a0",
+      "orchestrator_sha256": "28dd71065a2c41d88f3543839eeed750ce1801a47917873bf2c21cd273499c6c",
+      "checkpoint_sha256": "c5d5a526bf9120279cafad701329bb7936189ab8f80aef9e4b81fbd236433ad5",
+      "cases": [
+        {
+          "case_id": "stand",
+          "command": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "walk_0.025_0deg",
+          "command": [
+            0.025,
+            0.0,
+            0.0
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "walk_0.025_45deg",
+          "command": [
+            0.01767766952966369,
+            0.017677669529663688,
+            0.0
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "walk_0.025_90deg",
+          "command": [
+            1.5308084989341916e-18,
+            0.025,
+            0.0
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "walk_0.025_135deg",
+          "command": [
+            -0.017677669529663688,
+            0.01767766952966369,
+            0.0
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "walk_0.025_180deg",
+          "command": [
+            -0.025,
+            3.061616997868383e-18,
+            0.0
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "walk_0.025_225deg",
+          "command": [
+            -0.01767766952966369,
+            -0.017677669529663688,
+            0.0
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "walk_0.025_270deg",
+          "command": [
+            -4.592425496802574e-18,
+            -0.025,
+            0.0
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "walk_0.025_315deg",
+          "command": [
+            0.017677669529663684,
+            -0.01767766952966369,
+            0.0
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "walk_0.050_0deg",
+          "command": [
+            0.05,
+            0.0,
+            0.0
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "walk_0.050_45deg",
+          "command": [
+            0.03535533905932738,
+            0.035355339059327376,
+            0.0
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "walk_0.050_90deg",
+          "command": [
+            3.061616997868383e-18,
+            0.05,
+            0.0
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "walk_0.050_135deg",
+          "command": [
+            -0.035355339059327376,
+            0.03535533905932738,
+            0.0
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "walk_0.050_180deg",
+          "command": [
+            -0.05,
+            6.123233995736766e-18,
+            0.0
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "walk_0.050_225deg",
+          "command": [
+            -0.03535533905932738,
+            -0.035355339059327376,
+            0.0
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "walk_0.050_270deg",
+          "command": [
+            -9.184850993605149e-18,
+            -0.05,
+            0.0
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "walk_0.050_315deg",
+          "command": [
+            0.03535533905932737,
+            -0.03535533905932738,
+            0.0
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "turn_-0.20",
+          "command": [
+            0.0,
+            0.0,
+            -0.2
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "turn_+0.20",
+          "command": [
+            0.0,
+            0.0,
+            0.2
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "arc_-0.15",
+          "command": [
+            0.04,
+            0.0,
+            -0.15
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "arc_+0.15",
+          "command": [
+            0.04,
+            0.0,
+            0.15
+          ],
+          "controls": 1200,
+          "stop_control": 1000
+        },
+        {
+          "case_id": "route_forward_0.5m",
+          "route_m": [
+            [
+              0.5,
+              0.0
+            ]
+          ],
+          "controls": 2200
+        },
+        {
+          "case_id": "route_diagonal_0.5m",
+          "route_m": [
+            [
+              0.3536,
+              0.3536
+            ]
+          ],
+          "controls": 2200
+        },
+        {
+          "case_id": "route_left_0.5m",
+          "route_m": [
+            [
+              0.0,
+              0.5
+            ]
+          ],
+          "controls": 2200
+        },
+        {
+          "case_id": "route_back_0.5m",
+          "route_m": [
+            [
+              -0.5,
+              0.0
+            ]
+          ],
+          "controls": 2200
+        },
+        {
+          "case_id": "route_L_0.8m",
+          "route_m": [
+            [
+              0.4,
+              0.0
+            ],
+            [
+              0.4,
+              0.4
+            ]
+          ],
+          "controls": 2800
+        }
+      ],
+      "seed": 20261110,
+      "episode_timeout_seconds": 60.0,
+      "max_wall_seconds": 21575.435568448156,
+      "video_case_id": "stand"
+    },
+    "failure": null,
+    "wall_seconds": 5436.6961285294965,
+    "video_files": [
+      "batch_000/rollout.mp4"
+    ]
+  },
+  "wall_seconds": 5461.276331909001
+}
