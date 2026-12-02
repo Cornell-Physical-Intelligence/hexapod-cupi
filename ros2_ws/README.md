@@ -146,31 +146,3 @@ bag has finished; the map it produced is unaffected.
 Any other FAST-LIO running on the same ROS domain also processes the replayed
 scans and doubles the output. Stop it first, or run the replay with a different
 `ROS_DOMAIN_ID`.
-
-## Docker
-
-The Jetson runs Ubuntu 22.04, and Jazzy needs 24.04. The `Dockerfile` runs the
-build steps above inside a Jazzy container, so the Jetson's own system is left
-unchanged. Build from `ros2_ws/`:
-
-```sh
-docker build -t hexapod-jazzy .
-```
-
-Start a container with the Jetson's network, a folder for bags and limits on
-processor and memory use, then open more shells in the same container:
-
-```sh
-docker run -it --rm --name jazzy --network host --cpus 4 --memory 5g \
-  -v ~/bags:/bags hexapod-jazzy
-docker exec -it jazzy bash
-```
-
-- `--network host` lets the driver receive the lidar's data and lets nodes find
-  each other. Run every node in this one container: nodes in separate
-  containers find each other but may receive no data.
-- The image sets `ROS_DOMAIN_ID=42`, so its nodes ignore Humble nodes on the
-  Jetson. Nodes that should talk to these need the same value.
-- The container runs as user `ubuntu` (UID 1000), so files it writes to
-  `/bags` belong to the Jetson's UID 1000 account.
-- `--rm` deletes the container on exit. Anything not under `/bags` is lost.
