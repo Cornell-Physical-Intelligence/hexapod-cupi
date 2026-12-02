@@ -21,18 +21,26 @@ FIT = DynamicsRandomization(
 
 
 class DrawTests(unittest.TestCase):
+    def assertPinned(self, values, pinned):
+        # The last bit of a scaled uniform draw differs between CPU platforms (macOS arm64 and the
+        # Linux x86 CI runner differ in the tibia friction's last bit), so the floats are pinned to
+        # 12 significant digits: a changed generator, tag or draw order moves them far more.
+        for value, want in zip(values, pinned, strict=True):
+            self.assertAlmostEqual(value, want, delta=1e-12 * abs(want))
+
     def test_recorded_draws_are_pinned(self):
         # Values the surrogate drew before the declaration moved here (seed 20261110): any change
         # to the generator, its tag or the order of the draws changes every recorded randomized run.
         first = draw(FIT, 20261110, 0, 0)
-        self.assertEqual(first.friction_scale, 0.4791168112419003)
-        self.assertEqual(first.kd_scale, 0.16401346545104512)
+        self.assertPinned(
+            (first.friction_scale, first.kd_scale), (0.4791168112419003, 0.16401346545104512)
+        )
         self.assertEqual(first.action_delay_controls, 2)
-        self.assertEqual(
+        self.assertPinned(
             first.joint_friction_nm,
             (0.03961083363268166, 0.22319434776788513, 0.02671931937916638),
         )
-        self.assertEqual(
+        self.assertPinned(
             first.armature_kg_m2,
             (8.609679858451435e-05, 0.0004946283809692504, 0.0001956946288523545),
         )
@@ -40,7 +48,7 @@ class DrawTests(unittest.TestCase):
             (first.mass_scale, first.motor_scale, first.sag_per_minute), (1.0, 1.0, 0.0)
         )
         later = draw(FIT, 20261110, 3, 2)
-        self.assertEqual(later.kd_scale, 0.34617464801761827)
+        self.assertPinned((later.kd_scale,), (0.34617464801761827,))
         self.assertEqual(later.action_delay_controls, 1)
 
     def test_draws_depend_on_seed_row_and_episode_alone(self):
