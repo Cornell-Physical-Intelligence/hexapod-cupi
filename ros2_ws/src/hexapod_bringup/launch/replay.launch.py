@@ -28,9 +28,7 @@ RAW_TOPICS = ["/livox/lidar", "/livox/imu"]
 def generate_launch_description():
     bag = LaunchConfiguration("bag")
     share = get_package_share_directory("hexapod_bringup")
-    fast_lio_config = os.path.join(
-        get_package_share_directory("fast_lio"), "config", "mid360.yaml"
-    )
+    fast_lio_config = os.path.join(get_package_share_directory("fast_lio"), "config", "mid360.yaml")
 
     # Use the recorded time from the bag instead of the system clock for all nodes.
     sim_time = {"use_sim_time": True}
@@ -111,8 +109,14 @@ def generate_launch_description():
     # paused, for the gate below to resume it.
     player = ExecuteProcess(
         cmd=[
-            "ros2", "bag", "play", bag, "--clock", "--start-paused",
-            "--topics", *RAW_TOPICS,
+            "ros2",
+            "bag",
+            "play",
+            bag,
+            "--clock",
+            "--start-paused",
+            "--topics",
+            *RAW_TOPICS,
         ],
         output="screen",
     )
@@ -125,8 +129,10 @@ def generate_launch_description():
         executable="replay_gate.py",
         arguments=[
             # FAST-LIO's node name, set in its source (laserMapping.cpp).
-            "--subscriber", "laser_mapping",
-            "--topics", *RAW_TOPICS,
+            "--subscriber",
+            "laser_mapping",
+            "--topics",
+            *RAW_TOPICS,
         ],
         output="screen",
     )
@@ -134,12 +140,8 @@ def generate_launch_description():
     return LaunchDescription(
         [
             DeclareLaunchArgument("bag", description="Input bag folder"),
-            DeclareLaunchArgument(
-                "roll", default_value="0.0", description="Levelling roll, rad"
-            ),
-            DeclareLaunchArgument(
-                "pitch", default_value="0.0", description="Levelling pitch, rad"
-            ),
+            DeclareLaunchArgument("roll", default_value="0.0", description="Levelling roll, rad"),
+            DeclareLaunchArgument("pitch", default_value="0.0", description="Levelling pitch, rad"),
             DeclareLaunchArgument(
                 "height",
                 default_value="0.0",
@@ -160,9 +162,7 @@ def generate_launch_description():
                     ("yaw", "rad"),
                 )
             ),
-            DeclareLaunchArgument(
-                "rviz", default_value="false", description="Open RViz"
-            ),
+            DeclareLaunchArgument("rviz", default_value="false", description="Open RViz"),
             fast_lio,
             level,
             mount,

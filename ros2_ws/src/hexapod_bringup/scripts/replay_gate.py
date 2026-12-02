@@ -30,19 +30,11 @@ from rosbag2_interfaces.srv import Resume
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument(
-        "--subscriber", required=True, help="Name of the node that must subscribe"
-    )
-    parser.add_argument(
-        "--topics", nargs="+", required=True, help="Topics it must subscribe to"
-    )
+    parser.add_argument("--subscriber", required=True, help="Name of the node that must subscribe")
+    parser.add_argument("--topics", nargs="+", required=True, help="Topics it must subscribe to")
     parser.add_argument("--odometry", default="/Odometry", help="Its pose topic")
-    parser.add_argument(
-        "--player", default="/rosbag2_player", help="The bag player's node"
-    )
-    parser.add_argument(
-        "--timeout", type=float, default=60.0, help="Seconds to wait, wall time"
-    )
+    parser.add_argument("--player", default="/rosbag2_player", help="The bag player's node")
+    parser.add_argument("--timeout", type=float, default=60.0, help="Seconds to wait, wall time")
     # A launch_ros Node appends --ros-args; argparse must not see them.
     return parser.parse_args(remove_ros_args(sys.argv)[1:])
 
@@ -65,8 +57,7 @@ def run(node, args):
             break
         if time.monotonic() > deadline:
             log.error(
-                f"{args.subscriber} has not subscribed to {sorted(waiting)} "
-                f"after {args.timeout} s"
+                f"{args.subscriber} has not subscribed to {sorted(waiting)} after {args.timeout} s"
             )
             return 1
         rclpy.spin_once(node, timeout_sec=0.1)
