@@ -140,8 +140,9 @@ samples, which it uses to estimate gravity. It then waits for FAST-LIO's first
 pose before starting the costmap. If FAST-LIO has not subscribed within 60 s,
 the launch stops with `replay gate failed`.
 
-The costmap process exits with a segmentation fault at shutdown, after the
-bag has finished; the map it produced is unaffected.
+FAST-LIO and the costmap both exit with a segmentation fault (code -11) at
+shutdown, after the bag has finished. The launch still exits 0, and the poses
+and map they produced are unaffected.
 
 Any other FAST-LIO running on the same ROS domain also processes the replayed
 scans and doubles the output. Stop it first, or run the replay with a different
