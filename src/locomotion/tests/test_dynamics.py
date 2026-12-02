@@ -1,8 +1,8 @@
-"""Check the simulator-free dynamics draws (``locomotion.dynamics``) that the surrogate and native replicas share."""
+"""Check the simulator-free dynamics draws (``locomotion.robots.dynamics``) that the surrogate and native replicas share."""
 
 import unittest
 
-from locomotion.dynamics import (
+from locomotion.robots.dynamics import (
     DynamicsRandomization,
     RowDraw,
     draw,

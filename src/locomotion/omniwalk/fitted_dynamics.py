@@ -3,7 +3,7 @@
 Opt-in. ``IsaacEnv`` receives no ``randomization`` by default, and then takes no branch of this
 module: the canonical run reads, writes and declares what it did before. With one, each reset
 draws the selected rows' damping scale, toe friction scale, joint friction, rotor inertia and
-action delay with ``locomotion.dynamics.draw`` (the surrogate's draw: the same seed tuple and order,
+action delay with ``locomotion.robots.dynamics.draw`` (the surrogate's draw: the same seed tuple and order,
 so a row's episode gets the same values in both simulators, except that the toe friction is written
 at the nearest of ``FRICTION_LEVELS`` levels of its range) and writes them to the motor and to PhysX.
 
@@ -21,7 +21,7 @@ draw, so a write PhysX did not take stops the run.
 import math
 from dataclasses import fields
 
-from locomotion.dynamics import (
+from locomotion.robots.dynamics import (
     DRAW_TAG,
     JOINT_TYPES,
     DynamicsRandomization,
@@ -98,7 +98,7 @@ def declaration(spec):
     """The ranges as the run's identity records them."""
     return {
         "schema": SCHEMA,
-        "stream": f"locomotion.dynamics.draw: numpy default_rng((seed, {DRAW_TAG}, row, episode))",
+        "stream": f"locomotion.robots.dynamics.draw: numpy default_rng((seed, {DRAW_TAG}, row, episode))",
         "friction_scale": [float(v) for v in spec.friction_scale],
         "friction_levels": FRICTION_LEVELS,
         "kd_scale": [float(v) for v in spec.kd_scale],

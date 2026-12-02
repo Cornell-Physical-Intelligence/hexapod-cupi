@@ -22,7 +22,7 @@ run").
 
 ## What the native code adds (this branch)
 
-- `src/locomotion/dynamics.py`: the fitted-axis declaration and per-row draw, shared with the
+- `src/locomotion/robots/dynamics.py`: the fitted-axis declaration and per-row draw, shared with the
   surrogate, so a row's episode draws the same values in both simulators.
 - `src/locomotion/omniwalk/fitted_dynamics.py`: applies the draws natively. The delay is a per-robot
   queue before the target. Damping is per robot in the explicit motor law. Joint friction is PhysX

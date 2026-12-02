@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 import torch
 
-from locomotion.dynamics import draw
+from locomotion.robots.dynamics import draw
 from locomotion.robots.hexapod import MASS_KG
 from locomotion.surrogate.env import (
     ContactModel,
@@ -226,7 +226,7 @@ class RandomizationTests(unittest.TestCase):
             plain.close()
 
     def test_rows_apply_the_shared_draw(self):
-        # The surrogate applies locomotion.dynamics.draw, the values a native replica draws too.
+        # The surrogate applies locomotion.robots.dynamics.draw, the values a native replica draws too.
         env = build(3, WIDE, contact=SOFT_CONTACT, seed=20261110)
         try:
             env.reset(torch.tensor([1]))

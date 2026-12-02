@@ -2438,3 +2438,55 @@ Native mirror of the local gb1/od1 arms (seeds 20261009/20261011 kept). Experime
 the locally registered terrain_v2_ghost_critic / terrain_v2_odom; lineage sign-off by the
 program lead is still pending and these runs add no acceptance claims. Judging on completion:
 full-96 (flat) + omni15 at u600/u1200/u2000, unchanged gates.
+
+## Result — ghost-channel ablation on the surrogate (2026-12-01)
+
+Question (PR #108 input review): does each of the actor's leg-odometry ghost channels earn its
+place? Four matched surrogate PPO fine-tunes from od1 u1200 (destination_v70, terrain_v2_odom;
+start sha256 3bdfb00559840787) under pfit1's recipe without the predictor (five leg-stand fitted
+axes, anchor 0.006, seed 20261110, 128 robots, 2000 updates). The arms differ only in which
+odometry ghost columns the actor sees as zero (critic unchanged):
+- control — terrain_v2_odom, all nine
+- no_time — terrain_v2_odom_no_time, command timer (column 4)
+- no_side — terrain_v2_odom_no_side, sideways gap (columns 0-1)
+- no_along — terrain_v2_odom_no_along, along-track gap (columns 7-8)
+
+Each arm judged at u2000 on main's walking-requirements judge (stage2_flat, 26 cases): plain
+(seed 20261110) and with the fitted axes drawn on test seeds 20261110 and 20261111. Run on the
+takeover Mac (CPU, 2 arms x 4 threads), 2026-11-30 08:15 to 2026-12-01 01:21, including a
+battery sleep of about 5.5 h that only paused it. Branch jg2399/ghost-channel-ablation at
+6d2c6ce3; run_ablation.sh 8e60e1a4724e, requirements_fitted_judge.py ab7d1176fa29,
+compare_arms.py 73df3a69d0a0 (2a8e575e). Outputs on the takeover Mac: hexapod-surrogate/runs/ghost_ablation_20261130/
+(compare_arms.md 5930ef5f410d has every metric and every case; copied into
+records/ghost_channel_ablation_20261130/RESULTS.md). u2000 checkpoints (sha256
+prefix): control d5e906337191, no_time e5f8e1295ec4, no_side 9ee0c32828bd, no_along c424d5a34119.
+
+| arm | plain | fitted 10 | fitted 11 | drift median / worst, plain | fitted 10 | fitted 11 | speed / command (median, plain) |
+|---|---|---|---|---|---|---|---|
+| control | 26/26 | 21/26 | 20/26 | 25 / 44 mm | 48 / 188 mm | 48 / 107 mm | 0.85 |
+| no_time | 26/26 | 21/26 | 21/26 | 21 / 51 mm | 51 / 173 mm | 55 / 132 mm | 0.85 |
+| no_side | 16/26 | 11/26 | 7/26 | 100 / 227 mm | 121 / 282 mm | 114 / 297 mm | 0.85 |
+| no_along | 10/26 | 6/26 | 6/26 | 289 / 481 mm | 417 / 789 mm | 393 / 737 mm | 0.53 |
+
+- Along-track gap: needed. Without it the policy walks at 38-53% of the command (control 85%),
+  falls behind and stays behind (plain median end-of-hold gap 267 mm vs 15 mm); it fails nearly
+  every walk and arc case. In-place turns and stops are unaffected.
+- Sideways gap: needed. Speed is normal but the body slides off the line (median drift
+  100-121 mm); both in-place turns fail on most judges, and under the fitted axes stops get
+  worse (stopping distance up to 176 mm, stop position up to 219 mm; 3-5 of 5 routes fail).
+- Command timer: no measured benefit. Passes and drift match the control on all three judges.
+  It is the only arm that crossed a joint stop (fitted judges: minimum margin -0.009 rad, 2 and
+  9 joint-bound 400 Hz steps, one fitted trace cut short in walk_0.050_225deg); the control came
+  within 0.004 rad, so with one training seed per arm this is weak evidence either way.
+- Every other metric is flat across arms: tilt (plain worst 0.54-0.89 deg), applied torque at
+  the 1.6 Nm bound in all arms, worst joint RMS 0.89-1.0 Nm, peak joint speed 27-44 rad/s with
+  no speed-bound steps, action saturation <= 0.4%, root height 0.097-0.104 m. Contact consensus
+  (plain only) agrees with the pass counts except one non-robust no_along pass (9/26).
+
+Record check on the channels' origin: no paper is cited for any of them. The timer came with the
+original v1 ghost (with the gap and heading, to cut c48's 152 mm / 16 deg end error); the
+sideways gap and relative velocity were added in v20 for lag at top speed; the along-track gap
+was restored in v21 for walks ending 7-126 mm off. The ablation supports the v20 and v21
+additions; it does not show the timer reducing drift on the surrogate. Limits: one training seed
+per arm, surrogate only, judged at u2000 only; no native replay. No registered input changed and
+no acceptance claim is made.

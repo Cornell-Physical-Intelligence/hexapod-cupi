@@ -12,9 +12,9 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 
-from locomotion.dynamics import DynamicsRandomization, draw
 from locomotion.omniwalk import fitted_dynamics
 from locomotion.robots.body_mass import body_declaration
+from locomotion.robots.dynamics import DynamicsRandomization, draw
 from locomotion.robots.hexapod import BODY_NAMES, JOINT_NAMES, motor_damping
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -470,6 +470,9 @@ class OptionTests(unittest.TestCase):
                     dict(common, distill=True),
                     dict(common, body="steel"),
                     dict(mode="diagnostic", randomize=FIT),
+                    # Step 7 and the fitted dynamics both write the motor, materials and masses.
+                    dict(common, randomization="table2_v1", randomize=FIT),
+                    dict(common, randomization="table2_v1", body="nylon_0.75"),
                     dict(
                         common,
                         distill=True,

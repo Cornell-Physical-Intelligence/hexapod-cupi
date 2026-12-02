@@ -1,5 +1,5 @@
 """Run the interface of ``locomotion.omniwalk.adapter.OmniEnv`` on CPU MuJoCo physics.
-Under a Step 7 randomization (``locomotion.randomization``) each replica owns a model copy that its
+Under a Step 7 randomization (``locomotion.robots.randomization``) each replica owns a model copy that its
 reset redraws; under ``none`` every replica shares the compiled model and steps as before.
 """
 
@@ -19,13 +19,6 @@ import torch
 from mujoco import rollout as mj_rollout
 from scipy.spatial import ConvexHull
 
-from locomotion import randomization as rnd
-from locomotion.dynamics import (  # noqa: F401  (re-exported: callers import them from here)
-    JOINT_TYPES,
-    DynamicsRandomization,
-    randomization_overrides,
-)
-from locomotion.dynamics import draw as draw_dynamics
 from locomotion.omniwalk.mdp.actions import emitted_target, executed_action_feature
 from locomotion.omniwalk.mdp.frames import inverse_rotate, rotate
 from locomotion.omniwalk.mdp.loads import SubstepLoads, control_telemetry
@@ -33,6 +26,13 @@ from locomotion.omniwalk.mdp.observations import observations as assemble_observ
 from locomotion.omniwalk.mdp.observations import proprio
 from locomotion.omniwalk.mdp.state import toe_points
 from locomotion.omniwalk.mdp.terminations import episode_timeout, physical_termination
+from locomotion.robots import randomization as rnd
+from locomotion.robots.dynamics import (  # noqa: F401  (re-exported: callers import them from here)
+    JOINT_TYPES,
+    DynamicsRandomization,
+    randomization_overrides,
+)
+from locomotion.robots.dynamics import draw as draw_dynamics
 from locomotion.robots.hexapod import BODY_NAMES, JOINT_NAMES, KD, LEGS, MASS_KG, MODEL_SHA256
 from locomotion.robots.rs05 import motor_force
 
@@ -395,8 +395,9 @@ class SurrogateEnv:
         terrain from random starts.
 
         Two randomizations exist and a replica takes at most one. ``randomization`` names a Step 7
-        ``locomotion.randomization`` declaration. ``condition`` is a fixed ``randomization.ReplicaDraw``
-        that every reset applies to every replica, with no push; a fixed-grid cell uses it under
+        ``locomotion.robots.randomization`` declaration. ``condition`` is a fixed
+        ``randomization.ReplicaDraw`` that every reset applies to every replica, with no push; a
+        fixed-grid cell uses it under
         ``randomization="none"``. ``dynamics`` (a ``DynamicsRandomization``) is the sim2real and
         leg-stand per-episode draw of friction, mass, motor strength, kd, action delay, sag, joint
         friction and rotor inertia; None keeps the canonical dynamics bitwise."""
@@ -1057,7 +1058,7 @@ class SurrogateEnv:
     def _randomize(self, rows):
         """Redraw the selected rows' dynamics (reset path only) and apply them to their models.
 
-        ``locomotion.dynamics.draw`` gives each row's values from its own generator, seeded from
+        ``locomotion.robots.dynamics.draw`` gives each row's values from its own generator, seeded from
         (seed, row, episode), so a row's sequence is reproducible from the run seed, independent
         of batch width, threading and the global streams, and the same on a native replica.
         """
@@ -1101,6 +1102,20 @@ class SurrogateEnv:
     def reset_heights(self):
         """Each replica's root height at its reset: a randomized draw lifts the root to the nominal toe clearance."""
         return torch.as_tensor(self._qpos0[:, 2], dtype=torch.float32)
+
+    @property
+    def motor_law(self):
+        """The applied draw's servo gain, damping and strength as float32 (replicas, 18) arrays.
+
+        None under the nominal law. The probe runner checks each substep against these values.
+        """
+        if not self.randomized:
+            return None
+        n = self.num_envs
+        return {
+            name: np.array(value.expand(n, 18).numpy(), dtype=np.float32)
+            for name, value in (("kp", self._kp), ("kd", self._kd), ("strength", self._strength))
+        }
 
     def reset(self, indices=None):
         if self.native_errors:

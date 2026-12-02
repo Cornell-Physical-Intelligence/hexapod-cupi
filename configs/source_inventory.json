@@ -52,8 +52,8 @@
       "purpose": "Build, validate and tile scene height maps from terrain features, numpy-only, for the surrogate floor, the native terrain mesh and the footfall inputs."
     },
     {
-      "path": "src/locomotion/randomization.py",
-      "previous_path": "locomotion/randomization.py",
+      "path": "src/locomotion/robots/randomization.py",
+      "previous_path": "src/locomotion/randomization.py",
       "classification": "prototype",
       "owner": "Platform lead",
       "purpose": "Liu et al. Table II domain randomization: the frozen table2_v1 declaration with its hash, per-replica uniform draws, the training push schedule, the payload helpers and the randomized motor law over rs05."
@@ -379,6 +379,13 @@
       "purpose": "Replay an optimized target cycle through the locomotion kernel."
     },
     {
+      "path": "src/locomotion/amp/cycle.py",
+      "previous_path": null,
+      "classification": "prototype",
+      "owner": "Program lead",
+      "purpose": "Walk from stored optimized cycles: pick the cycle by command, ramp between sources and fit one stiffness gain per joint."
+    },
+    {
       "path": "src/locomotion/rl/__init__.py",
       "previous_path": null,
       "classification": "current",
@@ -561,6 +568,13 @@
       "purpose": "Screen a checkpoint over the Step 7 fixed-condition grid: one surrogate evaluation per cell and a per-cell verdict summary."
     },
     {
+      "path": "src/locomotion/surrogate/cycle.py",
+      "previous_path": null,
+      "classification": "prototype",
+      "owner": "Platform lead",
+      "purpose": "Judge the stored optimized cycles on the walking requirement cases in the surrogate."
+    },
+    {
       "path": "src/locomotion/surrogate/replay.py",
       "previous_path": null,
       "classification": "prototype",
@@ -659,6 +673,13 @@
       "purpose": "Check spawn platforms, origins and the course border against the robot's toe footprint without the simulator."
     },
     {
+      "path": "src/locomotion/hexapod/terrain/corridor.py",
+      "previous_path": null,
+      "classification": "prototype",
+      "owner": "Platform lead",
+      "purpose": "Lay out the walled obstacle corridor's static boxes and pillars with a minimum gap, without the simulator."
+    },
+    {
       "path": "src/locomotion/hexapod/terrain/env.py",
       "previous_path": null,
       "classification": "prototype",
@@ -677,7 +698,7 @@
       "previous_path": null,
       "classification": "prototype",
       "owner": "Platform lead",
-      "purpose": "Generate the scaled rough, slope, stairs, pit and box course."
+      "purpose": "Generate the scaled rough, slope, stairs, pit and box course, with an opt-in obstacle corridor."
     },
     {
       "path": "src/locomotion/hexapod/tools/bc_clone.py",
@@ -699,48 +720,6 @@
       "classification": "prototype",
       "owner": "Platform lead",
       "purpose": "Run Shaurya\u2019s original standing-start policy diagnostic."
-    },
-    {
-      "path": "src/locomotion/runtime/__init__.py",
-      "previous_path": null,
-      "classification": "prototype",
-      "owner": "Platform lead",
-      "purpose": "Package namespace for the numpy-only robot runtime."
-    },
-    {
-      "path": "src/locomotion/runtime/bundle.py",
-      "previous_path": null,
-      "classification": "prototype",
-      "owner": "Platform lead",
-      "purpose": "Load and verify a runtime bundle and evaluate its actor with numpy."
-    },
-    {
-      "path": "src/locomotion/runtime/controller.py",
-      "previous_path": null,
-      "classification": "prototype",
-      "owner": "Platform lead",
-      "purpose": "Run the 50 Hz robot loop: stand-up, walking, command expiry and sensing checks with damping on fault."
-    },
-    {
-      "path": "src/locomotion/runtime/export.py",
-      "previous_path": null,
-      "classification": "prototype",
-      "owner": "Platform lead",
-      "purpose": "Export a terrain_v2_odom checkpoint and the approved robot model to a runtime bundle."
-    },
-    {
-      "path": "src/locomotion/runtime/hardware.py",
-      "previous_path": null,
-      "classification": "prototype",
-      "owner": "Platform lead",
-      "purpose": "Map calibrated motors and the IMU onto the canonical joints and body frame."
-    },
-    {
-      "path": "src/locomotion/runtime/inputs.py",
-      "previous_path": null,
-      "classification": "prototype",
-      "owner": "Platform lead",
-      "purpose": "Rebuild the 278 actor inputs from real sensors with leg odometry and emit slew-limited joint targets."
     },
     {
       "path": "src/locomotion/sysid/__init__.py",
@@ -932,7 +911,7 @@
       "purpose": "Adapt MuJoCo contact sensors and reset motor parameters to shared exact evaluation capture."
     },
     {
-      "path": "src/locomotion/dynamics.py",
+      "path": "src/locomotion/robots/dynamics.py",
       "previous_path": null,
       "classification": "prototype",
       "owner": "Locomotion lead",
@@ -2399,6 +2378,10 @@
     "locomotion/randomization.py": {
       "source_commit": "36107dc1338f4420ce1142ab21f5f9f96eb7a60c",
       "sha256": "ab69d56ac49d2f10b8302b4aafc76f0766410f744c5d051a8688dd2bba231e0e"
+    },
+    "src/locomotion/randomization.py": {
+      "source_commit": "f7f6a5147b925d00218f0350e916aefbb5be88df",
+      "sha256": "d5823da07b49d8e7c1fff602fbabed18f50809cec7e6da488e0c82bfd33cab24"
     },
     "locomotion/surrogate/provenance.json": {
       "source_commit": "36107dc1338f4420ce1142ab21f5f9f96eb7a60c",
