@@ -115,6 +115,22 @@ recording was made, not the robot. For the two 2026-11-14 bags, use
 average accelerometer reading at rest, and the height from the floor's height
 in the levelled point cloud.
 
+The player publishes the bag's recorded clock on `/clock`, and every node in the
+launch file runs on it (`use_sim_time`), so the stamps on replayed messages and
+the nodes' own time agree.
+
+The costmap places the robot at `base_link`. A second fixed transform,
+`body -> base_link`, places it relative to the lidar: `base_x`, `base_y` and
+`base_z` set the offset in metres, and `base_roll`, `base_pitch` and `base_yaw`
+the rotation in radians, all in the lidar's frame. They default to zero, which
+is right only for the bench bags, since those have no robot. On the robot, set
+them to the lidar's mount.
+
+To check the levelling, open RViz (`rviz:=true`), keep the fixed frame `odom`
+and look at the floor points from the side: they should lie flat at height zero.
+A floor that rises in one direction means the sign of `roll` or `pitch` is
+wrong.
+
 To keep FAST-LIO's output or the map, start a recorder in another shell first,
 for example `ros2 bag record -o <output bag> /Odometry /tf /costmap`.
 
