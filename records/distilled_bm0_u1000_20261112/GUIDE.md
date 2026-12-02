@@ -1,8 +1,8 @@
-# Working with bm0: run it, judge it, view it, change it, put it on the robot
+# Working with bm0: run it, judge it, view it, change it
 
 A hands-on guide for anyone who checks out `jg2399/distilled-bm0`. [README.md](README.md) is the record of
 what bm0 is and how it scored; this file is how to use it. Every command below runs from the root of a
-hexapod-cupi checkout of this branch. The judge, run-file, fine-tune, export and runtime commands were
+hexapod-cupi checkout of this branch. The judge, run-file and fine-tune commands were
 run on 2026-11-18 on a MacBook (CPU only) before this guide was written; the timings are from that
 machine.
 
@@ -11,8 +11,7 @@ and the bm0 scripts pass the dynamics draws the pre-merge way, so sections 3 to 
 fine-tune) and `pipeline/run_chain.sh` need the pre-merge code, commit `41d3e243`:
 `git worktree add ../bm0-recorded 41d3e2432f4a70d14a7b637655caa11f447ec9a3`, then `uv sync` there and run the
 commands from that folder. `run_chain.sh` refuses any other source tree. On the merged code, a training
-passes these draws as `SurrogateEnv(dynamics=...)` (`--randomize` on `surrogate/train.py`), and the robot
-runtime (section 6) runs unchanged.
+passes these draws as `SurrogateEnv(dynamics=...)` (`--randomize` on `surrogate/train.py`).
 
 ## 1. What bm0 is, in one paragraph
 
@@ -43,7 +42,6 @@ Files you will touch:
 | `records/distilled_bm0_u1000_20261112/full96_suite.py` | the 96 cases under canonical (nominal) dynamics |
 | `src/locomotion/surrogate/` | the MuJoCo surrogate: `train.py`, `evaluate.py`, `env.py` |
 | `src/locomotion/omniwalk/destination_task.py` | the task and reward (`destination_v70`) |
-| `src/locomotion/runtime/` | numpy-only robot runtime (section 6) |
 | `viewer/` | browser viewer: `run_view.py` and the Runs and Scene pages |
 
 Use `B=records/distilled_bm0_u1000_20261112` below to keep commands short.
@@ -193,7 +191,7 @@ What to change, and where:
 | observation noise | `--velocity-noise` (joint speeds only, rad/s); other inputs have none |
 | body mass | `ADDED` and `NYLON` at the top of `scripts/body_mass.py` |
 | network size, PPO settings | `--ppo-config-overrides` (merged into `src/locomotion/omniwalk/agents/rsl_rl_ppo_cfg.py`) |
-| the inputs themselves | `src/locomotion/rl/destination_wrapper.py` and `rl/wrapper.py`; a new input set needs a new task name, a new run from scratch, and the runtime's `inputs.py` changed to match |
+| the inputs themselves | `src/locomotion/rl/destination_wrapper.py` and `rl/wrapper.py`; a new input set needs a new task name, and a new run from scratch |
 
 Rules the project holds to: a changed input set or reward gets a fresh task name, never an edit of an
 existing `EXPERIMENTS` entry (checkpoint declarations pin the source files by hash); results on the
@@ -208,66 +206,20 @@ distillation from the bundled teacher (`lineage/pfit1_u2000/`) and predictor (`l
 [pipeline/PUSHING_A_RUN.md](pipeline/PUSHING_A_RUN.md). `scripts/bmass1.sh` is the original command
 record; its paths are the training laptop's.
 
-## 6. Run it outside the simulator (the robot runtime)
+## 6. The ghost inputs, and what this branch is
 
-`src/locomotion/runtime/` runs the policy with numpy alone (no torch, no MuJoCo):
+This branch is a **research record**: the frozen bm0 checkpoint, the recipe and chain that made it, and
+the surrogate evidence (including the six MuJoCo judge runs). It makes no deployment claim.
 
-| file | job |
-|---|---|
-| `export.py` | checkpoint -> `bundle.json` + `weights.npz`; refuses wrapper settings it does not reproduce |
-| `bundle.py` | loads the bundle and runs the MLP |
-| `inputs.py` | `PolicyLoop`: the 278 inputs from sensor readings (5-frame history, command, gait clock, leg-odometry ghost), then the 2-action mean and the 0.04 rad slew limit |
-| `controller.py` | the 50 Hz state machine DISABLED -> STANDING_UP -> READY -> WALKING, FAULT on any failed check, command expiry; returns position, kp, kd and torque limit per joint |
-| `hardware.py` | motor id, sign and zero per joint, and the IMU mounting rotation, from a calibration file |
+The nine ghost channels the actor receives are original to this experiment as joint-level actor inputs.
+[GHOST_INPUTS.md](GHOST_INPUTS.md) gives each channel's definition, code location, nearest prior work and
+the difference from it, and the evidence for feeding them to the actor (the whole-ghost comparison and the
+per-channel ablation in `records/ghost_channel_ablation_20261130/`).
 
-Export and drive it with made-up readings:
-
-```sh
-uv run python -m locomotion.runtime.export --checkpoint $B/checkpoint_update001000.pt --output out/bm0_bundle
-```
-
-```python
-import numpy as np
-from contracts.command import CommandEnvelope
-from locomotion.runtime.bundle import load
-from locomotion.runtime.controller import Controller
-from locomotion.runtime.inputs import Reading
-
-bundle = load("out/bm0_bundle")
-control = Controller(bundle, CommandEnvelope((-0.15, 0.15), (-0.1, 0.1), (-0.4, 0.4)))
-reading = Reading(
-    gyro_body=np.zeros(3), gravity_body=np.array([0.0, 0.0, -1.0]),   # body frame, level
-    joint_position=bundle.neutral.copy(), joint_velocity=np.zeros(18),
-    contact=np.ones(6, dtype=bool),                                    # or None / contact_valid=False
-)
-t = 0.0
-control.enable()                         # STANDING_UP, then READY once at neutral
-for _ in range(200):
-    out = control.step(reading, t); t += 0.02
-control.start()                          # WALKING
-control.set_command(0.1, 0.0, 0.0, t)    # forward 0.1 m/s; expires if not refreshed
-out = control.step(reading, t)
-print(out.mode, out.position[:3], out.kp[:3], out.kd[:3], out.torque_limit[:3])
-```
-
-What the robot must supply each control: gyro and gravity direction in the body frame (forward = -body
-y, left = body x, up = body z), the 18 joint angles and speeds in `bundle.joint_names` order, and six
-foot-contact booleans with a validity flag (an invalid leg falls back to the gait schedule; never feed
-"always in contact"). The motor drivers must run the trained law, torque = kp (target - q) - kd dq at
-kp 12 Nm/rad, per-joint kd, limited to 1.6 Nm. The command is in the robot's frame when it is given;
-the ghost then holds that direction in the odometry frame until the next command.
-
-Not built yet: the loop that reads the RS05 motors over CAN and the IMU and sends the targets back, and
-the calibration file (`hardware.load_calibration`): `{"joints": {"lf_coxa_yaw": {"motor_id": 11,
-"sign": 1, "zero_rad": ...}, ...}, "imu": {"body_from_imu": [[...], [...], [...]]}}`. Motor ids
-follow leg x 10 + joint (legs lf, lm, lr, rf, rm, rr = 1-6; coxa yaw, femur pitch, tibia pitch = 1-3),
-so the leg stand's lf leg is 11-13. The leg-stand actuator fit is in `records/leg_stand_20261109/`.
-
-Check the runtime against the evaluator after changing it (replays a v70 checkpoint through both paths):
-
-```sh
-uv run python -m unittest src/locomotion/tests/test_runtime.py
-```
+The numpy robot runtime that was in `src/locomotion/runtime/` (export, the 278-input builder, the
+50 Hz controller and the hardware map) moves to a separate deployment PR, together with the native
+reproduction of these inputs and a native test of the frozen checkpoint with leg odometry. It is in this
+branch's history at commit `004e8448`.
 
 ## 7. Things that trip people up
 

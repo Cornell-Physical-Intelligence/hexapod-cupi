@@ -10,6 +10,10 @@ is not in the lineage. Main's walking-requirements judge passes it 26 of 26 in a
 and without the fitted axes (see "Results under main's walking-requirements judge"). Every result here is a
 surrogate result.
 
+This is a research record, not a deployment candidate. The nine ghost channels among the actor's inputs
+are original to this experiment; [GHOST_INPUTS.md](GHOST_INPUTS.md) gives their sources and the evidence for
+them, including a per-channel ablation.
+
 To run, judge, view, fine-tune or export it, see [GUIDE.md](GUIDE.md).
 Its scripts and chain run on the pre-merge code, commit `41d3e243`; GUIDE.md says how. The one
 exception is `scripts/requirements_fitted_judge.py`, which runs main's judge on the merged code.

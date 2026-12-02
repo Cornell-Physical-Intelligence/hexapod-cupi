@@ -51,6 +51,36 @@ def parse_args(argv=None):
         help="Fraction in (0, 1) of each actor parameter's displacement from its loaded start "
         "removed after every update (rl/ppo.py ActorAnchor), as the surrogate trainer applies it.",
     )
+    parser.add_argument(
+        "--predictor",
+        type=Path,
+        help="A frozen delay predictor (rl/delay_predictor.py) whose output the actor reads in place "
+        "of its inputs, in the rollout and the update alike; needs a starting checkpoint.",
+    )
+    parser.add_argument("--predictor-sha256")
+    parser.add_argument(
+        "--predict-controls",
+        type=int,
+        choices=[1, 2],
+        help="Whole controls ahead the predictor is asked for, the same for every robot.",
+    )
+    parser.add_argument(
+        "--collect-actor-inputs",
+        action="store_true",
+        help="Run the starting checkpoint without learning and write every actor input of the "
+        "rollouts to actor_inputs.npz, the data a delay predictor is fitted on.",
+    )
+    parser.add_argument(
+        "--distill",
+        action="store_true",
+        help="DAgger distillation (rl/distill.py) in place of PPO: the starting checkpoint is the "
+        "teacher, with --predictor in front of it, and the student it starts; the student runs "
+        "without a predictor.",
+    )
+    parser.add_argument("--distill-beta0", type=float, default=0.5)
+    parser.add_argument("--distill-beta-updates", type=int, default=200)
+    parser.add_argument("--distill-epochs", type=int, default=5)
+    parser.add_argument("--distill-lr", type=float, default=5e-4)
     add_app_arguments(parser, argv)
     args = resolve_options(parser.parse_args(argv), "train")
     starting = (
@@ -60,6 +90,29 @@ def parse_args(argv=None):
     )
     if len({value is None for value in starting}) != 1:
         raise ValueError("A starting checkpoint needs its SHA-256 and its declaration's")
+    predicting = (args.predictor, args.predictor_sha256, args.predict_controls)
+    if len({value is None for value in predicting}) != 1:
+        raise ValueError("A delay predictor needs its SHA-256 and the controls ahead")
+    if args.distill and (args.predictor is None or args.anchor_weight):
+        # The anchor would pull the student back toward the teacher's weights.
+        raise ValueError(
+            "Distillation needs a delay predictor in front of the teacher and no anchor"
+        )
+    if args.predictor is not None or args.collect_actor_inputs:
+        if args.predictor is not None and args.collect_actor_inputs:
+            raise ValueError("Collect the actor's own inputs without a predictor in front")
+        if (
+            args.initialize_from is None
+            or args.learner != "ppo"
+            or args.networks != "mlp"
+            or args.observation_normalization != "none"
+        ):
+            # The predictor maps the actor's first-layer inputs, so they must be the wrapper's
+            # own values and belong to the policy that the predictor's data came from.
+            raise ValueError(
+                "A delay predictor and input collection need a starting PPO checkpoint, the MLP "
+                "networks and no observation normalization"
+            )
     return args
 
 
@@ -183,6 +236,99 @@ def start_from_checkpoint(runner, args, config, identity):
     }
 
 
+def load_predictor(algorithm, args, identity):
+    """Load the frozen delay predictor, check it fits the actor and declare it in the identity."""
+    import torch
+
+    from locomotion.rl.delay_predictor import build
+
+    if sha(args.predictor) != args.predictor_sha256:
+        raise ValueError("Delay predictor bytes differ")
+    model = build(torch.load(str(args.predictor), weights_only=False, map_location=args.device))
+    model = model.to(args.device)
+    first = next(module for module in algorithm.actor.mlp if hasattr(module, "in_features"))
+    if first.in_features != model.mean.numel():
+        raise ValueError(
+            f"The delay predictor reads {model.mean.numel()} inputs, the actor {first.in_features}"
+        )
+    identity["delay_predictor"] = {
+        "sha256": args.predictor_sha256,
+        "controls_ahead": args.predict_controls,
+        "inputs": model.mean.numel(),
+        "in_front_of": "teacher" if args.distill else "actor",
+        "module_sha256": sha(Path(__file__).resolve().parents[1] / "rl/delay_predictor.py"),
+    }
+    return model
+
+
+def predictor_in_front(algorithm, args, identity):
+    """Make the actor's first layer read a frozen delay predictor's output and declare the predictor.
+
+    The hook runs wherever the actor does, so the update's log-probabilities are those of the
+    policy that acted. The critic reads the observations as they are. The predictor's weights do
+    not train and are not saved in the checkpoint.
+    """
+    import torch
+
+    model = load_predictor(algorithm, args, identity)
+
+    def ahead(module, inputs):
+        x = inputs[0]
+        with torch.no_grad():
+            predicted = model(x.reshape(-1, x.shape[-1]), controls=args.predict_controls)
+        return (predicted.reshape(x.shape),) + tuple(inputs[1:])
+
+    algorithm.actor.mlp.register_forward_pre_hook(ahead)
+
+
+class ActorInputs:
+    """Record every input the actor reads in the rollouts of a run that does not learn.
+
+    ``inputs[t, n]`` is what robot ``n``'s actor read at control ``t``; ``starts[t, n]`` marks the
+    first control of an episode, so a predictor's training pairs never span a reset.
+    """
+
+    def __init__(self, algorithm, wrapped, identity):
+        self.inputs, self.dones = [], []
+        algorithm.actor.mlp.register_forward_pre_hook(self.record)
+        step = wrapped.step
+
+        def stepped(actions):
+            result = step(actions)
+            self.dones.append(result[2].detach().bool().cpu())
+            return result
+
+        def no_update():
+            # The run keeps the starting policy: the rollout buffer restarts and nothing trains.
+            algorithm.storage.clear()
+            return {"value": 0.0, "surrogate": 0.0, "entropy": 0.0}
+
+        wrapped.step = stepped
+        algorithm.update = no_update
+        identity["actor_input_collection"] = {"learning": False, "file": "actor_inputs.npz"}
+
+    def record(self, module, inputs):
+        self.inputs.append(inputs[0].detach().float().cpu().clone())
+
+    def save(self, path):
+        import numpy as np
+        import torch
+
+        if not self.inputs or len(self.inputs) != len(self.dones):
+            raise ValueError("The actor was not called exactly once per control")
+        inputs, dones = torch.stack(self.inputs), torch.stack(self.dones)
+        starts = torch.ones_like(dones)
+        starts[1:] = dones[:-1]
+        np.savez_compressed(path, inputs=inputs.numpy(), starts=starts.numpy())
+        return {
+            "controls": inputs.shape[0],
+            "robots": inputs.shape[1],
+            "inputs": inputs.shape[2],
+            "episode_starts": int(starts.sum()),
+            "sha256": sha(path),
+        }
+
+
 def training_runner(env, args, config, identity, state, started):
     """Build the RSL-RL runner with update diagnostics, load capture and a record after each update.
 
@@ -228,6 +374,29 @@ def training_runner(env, args, config, identity, state, started):
     )
     if args.initialize_from is not None:
         start_from_checkpoint(runner, args, config, identity)
+    runner.distillation = None
+    if getattr(args, "distill", False):
+        from locomotion.rl.distill import Distillation
+
+        # Installed where the surrogate script installs it, right after the start loads, so the
+        # update diagnostics and the deviation schedule below wrap the distillation update.
+        runner.distillation = Distillation(
+            runner.alg,
+            load_predictor(runner.alg, args, identity),
+            args.predict_controls,
+            args.seed,
+            beta0=args.distill_beta0,
+            beta_updates=args.distill_beta_updates,
+            epochs=args.distill_epochs,
+            lr=args.distill_lr,
+        )
+        identity["distillation"] = {
+            "module_sha256": sha(Path(__file__).resolve().parents[1] / "rl/distill.py"),
+            "options": runner.distillation.options,
+            "file": "distillation.json",
+        }
+    elif getattr(args, "predictor", None) is not None:
+        predictor_in_front(runner.alg, args, identity)
     diagnostics = UpdateDiagnostics(runner.alg)
     runner.alg.update = diagnostics.update
     if args.action_std_final is not None:
@@ -244,6 +413,12 @@ def training_runner(env, args, config, identity, state, started):
         # Installed after --initialize-from, so the anchor holds the widened, loaded start.
         runner.alg.update = ActorAnchor(runner.alg, args.anchor_weight).update
     identity["anchor_weight"] = args.anchor_weight or None
+    # Installed last, so collection replaces every update above with one that does not learn.
+    runner.actor_inputs = (
+        ActorInputs(runner.alg, wrapped, identity)
+        if getattr(args, "collect_actor_inputs", False)
+        else None
+    )
     loads = TrainingLoads(env)
     if args.learner == "amp":
         wrapped.collision.inner = loads
@@ -290,6 +465,12 @@ def learn(env, session):
         env, args, config, session.identity, session.state, session.started
     )
     runner.learn(args.updates, init_at_random_ep_len=False)
+    collected = getattr(runner, "actor_inputs", None)
+    if collected is not None:
+        session.state["actor_inputs"] = collected.save(args.output / "actor_inputs.npz")
+    distillation = getattr(runner, "distillation", None)
+    if distillation is not None:
+        save(args.output / "distillation.json", distillation.record())
     save(args.output / "force_metrics.json", session.loads.report())
 
 

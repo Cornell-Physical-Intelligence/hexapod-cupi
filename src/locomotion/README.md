@@ -8,23 +8,22 @@ shows definitions and imports.
 
 | Package | Purpose | Start here |
 | --- | --- | --- |
-| `robots/` | Robot identity, RS05 motor model and Isaac actuator. | `hexapod.py` |
+| `robots/` | Robot identity, RS05 motor model, Isaac actuator, the Step 7 randomization declaration, the leg-stand fitted dynamics declaration (`dynamics.py`) and the declared nylon + 0.75 kg body (`body_mass.py`). | `hexapod.py` |
 | `omniwalk/` | Omnidirectional walking task, Direct environment and learner recipe. | `env.py`, `task.py` |
-| `rl/` | RSL-RL wrapper, PPO subclasses and action distributions. | `wrapper.py` |
+| `rl/` | RSL-RL wrapper, PPO subclasses, action distributions, the delay predictor loader and DAgger distillation. | `wrapper.py` |
 | `scripts/` | Container entry points: train, play and diagnose. | `train.py` |
 | `evaluation/` | Native capture, scene checks, admission, the requirements judge and training diagnostics. | `runner.py` |
 | `spark/` | Prepare, launch and bind native allocations. | `prepare.py` |
 | `amp/` | Motion demonstrations, motion features and AMP learning. | [README](amp/README.md) |
 | `surrogate/` | CPU MuJoCo training and trace replay. | [README](surrogate/README.md) |
-| `runtime/` | Numpy-only robot loop for an exported `terrain_v2_odom` policy; not yet run on hardware. | `controller.py` |
 | `hexapod/` | Original tripod task with BC and PPO fine-tuning. | `hexapod_env.py` |
 | `tests/` | CPU, parity and native replay tests. | [Verification](#verification) |
-| `randomization.py` | Step 7 Table II declaration and per-replica draws; the surrogate applies them. | [TRAINING](../../docs/TRAINING.md) |
 
 ## Omniwalk files
 
 - `env.py`: `IsaacEnv`: scene, views, layout guards, substep capture, telemetry and stock reset hooks.
 - `adapter.py`: `OmniEnv`, the task-facing surface.
+- `fitted_dynamics.py`: opt-in native fitted dynamics (`--randomize`) and declared body (`--body`), drawn with `locomotion/robots/dynamics.py`, read back after each write and restored before the final recipe check.
 - `env_cfg.py`: `EnvConfig` and the `DirectRLEnvCfg` factory.
 - `task.py`: `TrainingTask`: command holds, reward memory, selected resets and an observer hook.
 - `mdp/actions.py`: slew limiter and executed-action feature.
@@ -103,6 +102,20 @@ use callback `locomotion.hexapod.terrain.register` and task
 curriculum, a swing-clearance reward and an optional command-speed curriculum.
 Terrain v2.2 gives every reset a level spawn area under all six toes; the
 stage1v21 checkpoints trained on the v2.1 geometry (see `terrains_cfg.py`).
+Set `env.obstacle_corridor=true` to add a walled corridor of static boxes and
+pillars. The minimum gap shrinks with difficulty. The blind policy uses the
+corridor to test recovery after contact with walls and obstacles.
+
+```sh
+./isaaclab.sh -p scripts/reinforcement_learning/rsl_rl/train.py \
+  --external_callback locomotion.hexapod.terrain.register \
+  --task Hexapod-Rough-v22-Direct-v0 --num_envs 14 env.obstacle_corridor=true
+```
+
+Keep the callback, task, environment count and override when you switch to
+`play.py --checkpoint <path>`. The default curriculum places corridor tiles in
+two columns. With 14 environments, the task assigns one robot to each column.
+With the curriculum disabled, Isaac Lab samples tile types by weight.
 Run BC with
 `./isaaclab.sh -p -m locomotion.hexapod.tools.bc_clone` and the
 [original recipe](https://github.com/Cornell-Physical-Intelligence/hexapod-cupi/blob/969ea5bc942df3122b2662650f29acd11644a41c/hexapod/METHOD.md#3-how-to-reproduce-inside-the-container)
@@ -114,14 +127,17 @@ task alone. It has no standing admission. Read the
 
 ## Step 7: domain randomization declaration
 
-[`randomization.py`](randomization.py) declares `table2_v1` for
+[`robots/randomization.py`](robots/randomization.py) declares `table2_v1` for
 [issue #67](https://github.com/Cornell-Physical-Intelligence/hexapod-cupi/issues/67):
 one field per Table II row with its status, this project's range, the draw
 granularity and the reason. `declaration("table2_v1")` returns the canonical
 JSON and its SHA-256, `730cad982ddac064cdd36090fd3d770a1b38a6f81aa03bba0ce792bba84b6a5c`.
 Run identities, packs and admission bind that hash; `none` declares the nominal
-properties and draws nothing. The first milestone-1 review freezes these ranges
-with the push schedule. No row is excluded.
+properties and draws nothing. No row is excluded. The ranges, the push schedule
+and the declaration text are frozen as of 2026-11-08, after the five-seed
+surrogate comparison under #67; `test_randomization.py` pins this hash and the
+grid hash below. A range change takes a new declaration name. Where an engine
+departs from the declaration text, the notes below record it.
 
 | Table II row | Paper | Project range | Draw | Status |
 | --- | --- | --- | --- | --- |
@@ -154,9 +170,12 @@ with the push schedule. No row is excluded.
   strength to the unchanged `robots/rs05.py` law.
 - **Foot friction.** MuJoCo takes the larger of the two geom coefficients, so
   the surrogate sets a randomized replica's floor coefficient to zero and its
-  toe caps carry the draw; tibia shafts and hulls keep 1.0. PhysX multiplies
-  the toe material by the floor material 1.0. Each gives the drawn value at the
-  toes and 1.0 elsewhere.
+  toe caps carry the draw; tibia shafts and hulls keep 1.0. The native tibia is
+  one SDF collision shape for the fork and the foot, so native writes the draw
+  to every shape of the six tibia links. PhysX multiplies that material by the
+  floor material 1.0. Toe contacts get the drawn value in both engines; a
+  native shaft contact also gets it, and evaluation already counts a shaft
+  contact as a non-toe floor contact.
 - **Gains.** Both factors act through the explicit motor law. The implicit
   PhysX drive and the MuJoCo joint damping stay at zero.
 - **Pushes, adapted.** Section V-B applies velocity perturbations at
@@ -175,9 +194,29 @@ with the push schedule. No row is excluded.
   20 ms limiter, the 0.35 rad action scale and the 1.6 N·m cap stay fixed.
 
 The surrogate applies these draws under `--randomization table2_v1`
-([surrogate guide](surrogate/README.md)). The native implementation and the
-`none` against `table2_v1` comparison follow under #67. This declaration admits
+([surrogate guide](surrogate/README.md)). The native environment applies
+every draw and runs the push schedule on the surrogate's timeline, so each
+replica's generator yields the same draws in both engines across resets and
+pushes. It reads each written value back: the tibia materials, the link
+masses, centres of mass and link-axis tensors, the reset pose and root height,
+and the push wrench before each physics step. The reset root height comes from
+the surrogate's toe-cap points, so both engines lift the root by the same rule.
+No Isaac run has exercised these writes yet (#67). This declaration admits
 nothing.
+
+Native training and standing diagnostic packs select the declaration with
+`--randomization table2_v1` on `locomotion.spark.prepare`. The run identity
+and `PACK.json` record the name, hash and canonical declaration. The
+randomized diagnostic records the initial motor draw. The standing scorer
+reconstructs that draw from the declaration, seed and replica order and checks
+each 400 Hz torque sample with the existing limits. A randomized training run
+requires matching one-robot and batch standing acquisitions under that
+declaration and the same model, source and input hashes.
+
+The nominal option omits the `randomization` key. Both options bind the current
+physics source hashes, so the source change requires fresh standing admission.
+Evaluation and noise probes run the nominal robot. Evaluation records the
+checkpoint's training declaration as `checkpoint_randomization`.
 
 `grid_declaration("table2_v1_grid")` declares the fixed-condition screen of
 issue #67, SHA-256
