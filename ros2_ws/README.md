@@ -118,6 +118,12 @@ in the levelled point cloud.
 To keep FAST-LIO's output or the map, start a recorder in another shell first,
 for example `ros2 bag record -o <output bag> /Odometry /tf /costmap`.
 
+The bag starts paused. `scripts/replay_gate.py` resumes it once FAST-LIO has
+subscribed to the raw topics, so FAST-LIO receives the bag's first motion-sensor
+samples, which it uses to estimate gravity. It then waits for FAST-LIO's first
+pose before starting the costmap. If FAST-LIO has not subscribed within 60 s,
+the launch stops with `replay gate failed`.
+
 The costmap process exits with a segmentation fault at shutdown, after the
 bag has finished; the map it produced is unaffected.
 

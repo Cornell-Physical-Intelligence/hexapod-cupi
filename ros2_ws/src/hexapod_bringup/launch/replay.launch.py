@@ -14,7 +14,6 @@ from launch.actions import (
     EmitEvent,
     ExecuteProcess,
     RegisterEventHandler,
-    TimerAction,
 )
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
@@ -108,17 +107,28 @@ def generate_launch_description():
         parameters=[sim_time],
         condition=IfCondition(LaunchConfiguration("rviz")),
     )
-    # --clock publishes the bag's recorded time on /clock.
+    # --clock publishes the bag's recorded time on /clock. The player waits,
+    # paused, for the gate below to resume it.
     player = ExecuteProcess(
-        cmd=["ros2", "bag", "play", bag, "--clock", "--topics", *RAW_TOPICS],
+        cmd=[
+            "ros2", "bag", "play", bag, "--clock", "--start-paused",
+            "--topics", *RAW_TOPICS,
+        ],
         output="screen",
     )
-    # Exits on FAST-LIO's first pose; the lifecycle manager starts after it.
-    # Aside: activating any earlier fails, as the costmap's clock reads 0
-    # before bag time arrives.
-    first_pose = ExecuteProcess(
-        cmd=["ros2", "topic", "echo", "--once", "/Odometry"],
-        output="log",
+    # Resumes the player once FAST-LIO subscribes to the raw topics, so it
+    # sees the bag's first IMU samples, then exits on FAST-LIO's first pose.
+    # The lifecycle manager starts after that: activating the costmap any
+    # earlier fails, as its clock reads 0 before bag time arrives.
+    gate = Node(
+        package="hexapod_bringup",
+        executable="replay_gate.py",
+        arguments=[
+            # FAST-LIO's node name, set in its source (laserMapping.cpp).
+            "--subscriber", "laser_mapping",
+            "--topics", *RAW_TOPICS,
+        ],
+        output="screen",
     )
 
     return LaunchDescription(
@@ -158,10 +168,19 @@ def generate_launch_description():
             mount,
             costmap,
             rviz,
-            # Let FAST-LIO subscribe before the first scan arrives.
-            TimerAction(period=3.0, actions=[player, first_pose]),
+            player,
+            gate,
+            # Exit code 1: FAST-LIO or the player never came up, or the bag
+            # ended before a pose.
             RegisterEventHandler(
-                OnProcessExit(target_action=first_pose, on_exit=[lifecycle])
+                OnProcessExit(
+                    target_action=gate,
+                    on_exit=lambda event, _: (
+                        [lifecycle]
+                        if event.returncode == 0
+                        else [EmitEvent(event=Shutdown(reason="replay gate failed"))]
+                    ),
+                )
             ),
             # Stop everything when playback ends.
             RegisterEventHandler(
