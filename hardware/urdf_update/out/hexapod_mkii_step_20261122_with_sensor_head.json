@@ -1,0 +1,145 @@
+{
+ "name": "hexapod_mkii_step_20261122_with_sensor_head",
+ "base_urdf": "hexapod_mkii_step_20261122_candidate.urdf",
+ "base_urdf_sha256": "d92fbf754693503109680f5c8ab1e5d432d466f0aa000ed84c67122ef60da3e4",
+ "total_mass_kg": {
+  "before": 8.106321,
+  "after": 8.747932
+ },
+ "body": {
+  "mass_kg": {
+   "before": 2.490086,
+   "after": 3.131697
+  },
+  "centre_of_mass_m": {
+   "before": [
+    0.00019,
+    -0.02526,
+    0.0271
+   ],
+   "after": [
+    -7e-05,
+    0.00218,
+    0.03597
+   ]
+  }
+ },
+ "sensor_head_mass_kg": 0.641611,
+ "sensor_head_parts": [
+  {
+   "name": "sensor_head_plate",
+   "mesh": "meshes/sensor_head_plate.stl",
+   "mass_kg": 0.144184,
+   "centre_of_mass_m": [
+    -0.0,
+    0.1273,
+    0.06532
+   ],
+   "collision": true,
+   "mass_basis": "5052 aluminium at 2680 kg/m3 times the mesh volume"
+  },
+  {
+   "name": "sensor_head_mid360",
+   "mesh": "meshes/sensor_head_lidar.stl",
+   "mass_kg": 0.265,
+   "centre_of_mass_m": [
+    0.0,
+    0.11967,
+    0.08666
+   ],
+   "collision": true,
+   "mass_basis": "Livox's 265 g, spread evenly over the CAD volume"
+  },
+  {
+   "name": "sensor_head_gemini_336",
+   "mesh": "meshes/sensor_head_camera.stl",
+   "mass_kg": 0.099,
+   "centre_of_mass_m": [
+    0.0001,
+    0.18536,
+    0.08343
+   ],
+   "collision": true,
+   "mass_basis": "Orbbec's 99 g, spread evenly over the CAD volume"
+  },
+  {
+   "name": "sensor_head_screws",
+   "mesh": "meshes/sensor_head_screws.stl",
+   "mass_kg": 0.004226,
+   "centre_of_mass_m": [
+    0.0,
+    0.12704,
+    0.05972
+   ],
+   "collision": false,
+   "mass_basis": "18-8 stainless at 8040 kg/m3 times the mesh volume"
+  },
+  {
+   "name": "sensor_head_mid360_cable",
+   "mesh": "meshes/sensor_head_cable_livox.stl",
+   "mass_kg": 0.095987,
+   "centre_of_mass_m": [
+    -0.02058,
+    -0.00852,
+    0.03209
+   ],
+   "collision": false,
+   "mass_basis": "assumed 1500 kg/m3 times the mesh volume"
+  },
+  {
+   "name": "sensor_head_mid360_plug",
+   "mesh": "meshes/sensor_head_cable_metal.stl",
+   "mass_kg": 0.002722,
+   "centre_of_mass_m": [
+    0.0,
+    0.0821,
+    0.07894
+   ],
+   "collision": false,
+   "mass_basis": "assumed 1500 kg/m3 times the mesh volume"
+  },
+  {
+   "name": "sensor_head_gemini_336_cable",
+   "mesh": "meshes/sensor_head_cable_usb.stl",
+   "mass_kg": 0.030491,
+   "centre_of_mass_m": [
+    0.0421,
+    0.04509,
+    0.03271
+   ],
+   "collision": false,
+   "mass_basis": "assumed 1500 kg/m3 times the mesh volume"
+  }
+ ],
+ "frames": [
+  {
+   "name": "mid360",
+   "xyz": [
+    0.0,
+    0.12,
+    0.11170000000000001
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "meaning": "Mid-360 optical origin on its axis; axes parallel to the body frame"
+  },
+  {
+   "name": "gemini_336",
+   "xyz": [
+    0.0,
+    0.2,
+    0.0767
+   ],
+   "rpy": [
+    -0.4363323129985824,
+    0.0,
+    0.0
+   ],
+   "meaning": "centre of the Gemini 336 front window; +Y is the view direction, 25 deg below level; +X parallel to body +X"
+  }
+ ],
+ "frame_convention": "body frame: Z up, origin 97.8 mm above the ground in the walking stance; the sensor head faces +Y, the Jetson end"
+}

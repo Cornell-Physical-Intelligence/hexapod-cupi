@@ -98,6 +98,39 @@ Every density is in `materials.json`.
 - The camera and lidar mount study gives the same results on the new geometry. The deck is 3 mm higher at the
   battery straps and the belly 2 mm lower.
 
+## With the sensor head
+
+`out/hexapod_mkii_step_20261122_with_sensor_head.urdf` is the same robot carrying the sensor head from
+`../sensor_head/`. `add_sensor_head.py` puts seven parts in the body link with their CAD meshes: the plate, the Livox
+Mid-360, the Orbbec Gemini 336, the screws, both cables and the lidar plug. The 18 moving joints and the 18 leg links
+are identical to the candidate's. Two massless links on fixed joints mark the sensor frames.
+
+![The URDF with the sensor head, drawn from its meshes](out/with_sensor_head_preview.png)
+
+| Part | Mass | Basis |
+|---|---:|---|
+| Plate | 144.2 g | 5052 aluminium, mesh volume |
+| Livox Mid-360 | 265.0 g | Livox's figure, spread evenly over the CAD volume |
+| Orbbec Gemini 336 | 99.0 g | Orbbec's figure, spread evenly over the CAD volume |
+| Mid-360 cable and plug | 98.7 g | assumed 1.5 g/cm³, mesh volume |
+| Gemini 336 cable | 30.5 g | assumed 1.5 g/cm³, mesh volume |
+| Screws | 4.2 g | 18-8 stainless, mesh volume |
+| **Sensor head** | **641.6 g** | |
+
+The robot goes from 8.106 kg to 8.748 kg and the body link from 2.490 kg to 3.132 kg. In the walking stance the
+robot's centre of mass moves from 7.8 mm behind the body centre to 0.8 mm ahead of it, and rises 3.4 mm.
+
+| Frame link | Origin in the body frame | Axes |
+|---|---|---|
+| `mid360` | (0, 120.0, 111.7) mm: the lidar's optical origin | parallel to the body frame |
+| `gemini_336` | (0, 200.0, 76.7) mm: the centre of the camera's front window | +Y is the view direction, 25° below level; +X parallel to body +X |
+
+- The plate, the lidar and the camera carry collision meshes. The screws and cables are visual only.
+- Checked: the body inertia is physical; the Mid-360's underside is 47.0 mm below its frame and the camera's window
+  is at its frame, as in the sensor head design; the studies' model reader loads the file.
+- The candidate without the head stays as it was. The sensor studies and `../sensor_head/check_head.py` take it as
+  their input and add the head themselves.
+
 ## How each part got its link and mass
 
 - **Link.** 768 parts coincide with an approved part and inherit its link. The rest follow rules: body
@@ -109,7 +142,8 @@ Every density is in `materials.json`.
 
 ## Limits
 
-- Wiring harness, power board, lidar, cameras and GNSS are not in the CAD, so they are not in the mass.
+- Wiring harness, power board, lidar, cameras and GNSS are not in the CAD, so they are not in the candidate's mass.
+  The URDF with the sensor head adds the lidar, the depth camera and their two cables only.
 - The Jetson is drawn as a box. Its mass is spread over its real bodies.
 - Meshes are one per part, in millimetres with a 0.001 scale, as visual and collision. There is no simplified
   collision set and no USD, and none of the repository's admission checks have been run.
@@ -118,16 +152,21 @@ Every density is in `materials.json`.
 ## Files
 
 - `out/hexapod_mkii_step_20261122_candidate.urdf`, with `out/meshes/` (83 STL files, 16 MB)
+- `out/hexapod_mkii_step_20261122_with_sensor_head.urdf` and `.json`: the candidate with the sensor head, and the
+  record of each added part and frame. Its seven meshes are `out/meshes/sensor_head_*.stl` (81 MB), copies of
+  `../sensor_head/out/render_meshes/`, so Git stores them once
 - `out/model.json`: every part with its link, mass, density and the basis for each
 - `out/build_log.txt`: the full build report
 - `materials.json`: densities to edit
 
 ## Re-run
 
-Needs Python 3.11 with `numpy` and `cadquery-ocp`, and a checkout of the approved `robot/` folder.
+Needs Python 3.11 with `numpy` and `cadquery-ocp`, and a checkout of the approved `robot/` folder. The last step,
+`add_sensor_head.py`, needs `numpy` only.
 
 ```bash
 python step_inventory.py "HEXAPOD MKII ASSY.step" inventory.json out/meshes
 python build_urdf.py <path>/robot/hexapod_mkii_updated_v1 inventory.json materials.json out ../sensor_mount_study
 python check_candidate.py out/hexapod_mkii_step_20261122_candidate.urdf <path>/robot/hexapod_mkii_updated_v1 ../sensor_mount_study
+python add_sensor_head.py out/hexapod_mkii_step_20261122_candidate.urdf ../sensor_head/out out/hexapod_mkii_step_20261122_with_sensor_head.urdf
 ```

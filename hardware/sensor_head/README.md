@@ -129,9 +129,10 @@ demanding use.
 
 ## Balance
 
-With the head and cables fitted the robot weighs about 8.74 kg and its centre of mass sits within 1 mm of the body
-centre along its length. Without them it is 8.11 kg and 7.8 mm toward the rear. The centre of mass rises about 3.5 mm.
-Masses used: plate 144 g, lidar 265 g, camera 99 g, and about 126 g of cable at an assumed 1.5 g/cm³.
+With the head and cables fitted the robot weighs 8.75 kg and its centre of mass sits within 1 mm of the body
+centre along its length. Without them it is 8.11 kg and 7.8 mm toward the rear. The centre of mass rises 3.4 mm.
+Masses used: plate 144 g, lidar 265 g, camera 99 g, about 129 g of cable and plug at an assumed 1.5 g/cm³, and 4 g of
+screws. `../urdf_update/out/hexapod_mkii_step_20261122_with_sensor_head.urdf` is the robot model with the head on it.
 
 ## Clearances in the CAD
 
@@ -154,7 +155,7 @@ Masses used: plate 144 g, lidar 265 g, camera 99 g, and about 126 g of cable at 
   camera: inside the range, closer than the optimal range. Depth quality at that distance has not been measured.
 - The repository takes −Y as forward. This head makes the Jetson end (+Y) the front, as the team decided on
   22 November 2026, so the walking direction has to be set to match in software.
-- The head's mass is not in the URDF, and the URDF still carries the Jetson as a box.
+- The URDF with the head still carries the Jetson as a box.
 
 ## Files
 
