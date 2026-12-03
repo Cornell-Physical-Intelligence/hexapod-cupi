@@ -24,6 +24,7 @@ shows each part and joint of the approved robot.
 | `robot/` | The approved robot model (18 motors, 7.47 kg) and its hash-pinned simulation inputs. |
 | `viewer/` | The browser viewer for the robot's parts and joints, and the [Runs page](viewer/README.md) that replays native and surrogate evaluations. |
 | `testing/` | Bench tests on hardware, such as the [leg stand's camera height tracker](testing/leg_stand/README.md). |
+| `hardware/` | Mechanical design work: the [sensor head](hardware/sensor_head/README.md) that carries the Mid-360 and an Orbbec Gemini 336 depth camera, the study behind that camera choice, a candidate robot model from the 22 November CAD and a mass audit. |
 | `site/`, `docs/`, `tools/`, `configs/`, `tests/` | The progress site, guides, checks, archive records and repository tests. |
 
 `src/` holds the importable Python packages; `uv sync` installs them in editable
@@ -40,6 +41,7 @@ pattern in `src/mission/sensors/` needs the Isaac Lab runtime.
 - [Progress site](docs/PROJECT_SITE.md): how we update the page.
 - [CAD import](docs/UPDATED_CAD_IMPORT.md) and [RS05 motors](docs/RS05_SPEC_REVIEW.md): the approved model and its motors.
 - [Leg stand](docs/LEG_STAND_HARDWARE.md): the single-leg test stand.
+- [Sensor head](hardware/sensor_head/README.md) and its [mount study](hardware/sensor_mount_study/README.md): the plate for the laser scanner and the Orbbec Gemini 336 depth camera.
 - [Source lineages](docs/PIPELINE_LINEAGES.md): retired files and how to restore them. A shallow clone skips their history.
 
 We track assignments in [GitHub issues](https://github.com/Cornell-Physical-Intelligence/hexapod-cupi/issues).
