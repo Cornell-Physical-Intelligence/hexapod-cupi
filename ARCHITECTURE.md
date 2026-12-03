@@ -96,15 +96,9 @@ policy receives no position and no heading.
 | Goal reached | Within 0.06 m |
 | Waypoint yaw | Not read yet |
 
-`stage2_flat` in `configs/walking_requirements.json` owns the command values.
-Navigation sends those commands alone, and
-`src/navigation/tests/test_requirements.py` fails when the follower's commands
-and the file differ. A wider set of commands needs a new requirement set and a
-new judgement of the controller.
-
-The map frame is one local east-north frame for the map, the route and the
-pose. `Pose2D` has no time stamp and no uncertainty field. Extend it before
-the route follower reads a live pose.
+`stage2_flat` in `configs/walking_requirements.json` owns the command values,
+and navigation sends those commands alone. The map, the route and the pose
+share one east-north map frame.
 
 ## Motion control
 
@@ -210,22 +204,9 @@ reads each file; review covers a field that no check reads, such as
 
 ## Code boundaries
 
-| Package | Responsibility |
-| --- | --- |
-| [`robot/`](robot/active_model.json) | Select the approved model and its motor corrections. Keep model identity with simulation inputs and results. |
-| [`src/locomotion/`](src/locomotion/README.md) | Train and evaluate the walking controller. Keep the omniwalk and hexapod experiments separate; share evaluation tools and motion-prior data. |
-| [`src/contracts/`](src/contracts/README.md) | Define shared velocity commands and planar poses without simulator dependencies. Retain checkpoint identity checks. |
-| [`src/navigation/`](src/navigation/README.md) | Plan routes and turn poses into the commands of the walking requirements. It holds a waypoint follower and a grid route planner. |
-| [`src/mission/`](src/mission/README.md) | Future operator controls and mission execution. Its Mid-360 ray-pattern and transport prototypes have no navigation role yet. |
-| `viewer/` and `site/` | Inspect the model and publish progress. Keep these tools outside robot control. |
-
-Navigation and mission code use the shared contracts and must not import
-locomotion. Keep planning and network access outside the control loop. A
-simulator backend belongs behind the locomotion interface; its choice must
-not dictate the route follower or mission API.
-
-GeoData owns survey data acquisition and export. Agree on pose and stop-status
-exchange with the payload team before integrating survey execution.
+[README](README.md#contents) lists each package. Navigation and mission
+code use the shared contracts in `src/contracts/` and must not import
+locomotion. Keep planning and network access outside the control loop.
 
 ## Integration requirements
 
@@ -233,11 +214,3 @@ exchange with the payload team before integrating survey execution.
   error and stopping distance.
 - Define command validity and the handling of a lost pose or GPS fix before
   the route follower drives hardware.
-- Use the approved model in `robot/active_model.json` and the controller in
-  `configs/accepted_controller.json`. A candidate becomes the controller only
-  by replacing that file.
-- Run native evaluations on the code version that
-  `configs/approved_code_version.json` approves.
-- Validate actuator behavior on the
-  [single-leg stand](docs/LEG_STAND_HARDWARE.md) before full-body tests.
-  Simulation evidence alone cannot qualify a hardware release.
