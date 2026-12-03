@@ -24,8 +24,7 @@ sys.path.insert(0, sys.argv[5])
 from hexmodel import Model, load_stl  # noqa: E402
 from mass_props import aggregate, mesh_props, quat_matrix  # noqa: E402
 
-POS_TOL, VOL_TOL = 0.0006, 0.03  # a part "coincides" within 0.6 mm and 3 % of volume
-# Parts whose own frame is unchanged since the approved export. FIRST JOINT TOP is not one: it is mounted flipped now.
+POS_TOL, VOL_TOL = 0.0006, 0.03
 ANCHORS = {
     "coxa": [
         ("FIRST JOINT BOTTOM PLATE", "first_joint_bottom_plate"),
@@ -51,8 +50,8 @@ SUBASSEMBLY_RULES = {
     "FEMUR FIRST STAGE SUBASSY": "femur",
     "COXA BOTTOM SUBASSY": "coxa",
     "TIBIA SUBASSY": "tibia",
-}  # one rigid body each
-OUTPUT_GROUP = "1_1_30_GR-2202_ASM"  # the motor's output-side sub-assembly
+}
+OUTPUT_GROUP = "1_1_30_GR-2202_ASM"
 
 
 def base(s: str) -> str:
@@ -102,7 +101,6 @@ def main():
     def say(*a):
         return (print(*a), log.append(" ".join(str(x) for x in a)))
 
-    # ---- approved parts: placement and centre of mass in their link frames --------------------------------------
     mesh_cache = {}
     old_parts = collections.defaultdict(list)
     for p in old["parts"]:
@@ -123,7 +121,6 @@ def main():
             )
         )
 
-    # ---- new instances ----------------------------------------------------------------------------------------
     new = []
     for i, inst in enumerate(inv["instances"]):
         s = shapes[inst["shape"]]
@@ -145,7 +142,6 @@ def main():
             )
         )
 
-    # ---- which CAD leg is which URDF leg: nearest hip ----------------------------------------------------------
     legs = sorted({n["path"][1] for n in new if n["top"] == "LEG SUBASSY"})
     hip = {leg: m.joints[f"{leg}_coxa_yaw"]["T"][:3, 3] for leg in m.LEGS}
     leg_of = {}
@@ -155,11 +151,8 @@ def main():
     assert sorted(leg_of.values()) == sorted(m.LEGS), leg_of
     say("CAD leg -> URDF leg:", {k: v for k, v in leg_of.items()})
 
-    # ---- link frames in the STEP's world ------------------------------------------------------------------------
-    # Anchor parts give each link's orientation, hence the joint angle the CAD is posed at. The frames themselves are
-    # then built from the approved joints at those angles, so every part is expressed relative to the approved joints.
     T_world = {"body": np.eye(4)}
-    T_match = {"body": np.eye(4)}  # where the approved parts of each link would sit in this STEP
+    T_match = {"body": np.eye(4)}
     q_cad, worst_anchor, worst_joint, worst_along, worst_tilt = {}, 0.0, 0.0, 0.0, 0.0
     for L, leg in leg_of.items():
         parent = "body"
@@ -184,12 +177,8 @@ def main():
             q = float(np.arctan2(rel[1, 0], rel[0, 0]))
             Rz = np.eye(4)
             Rz[:3, :3] = [[np.cos(q), -np.sin(q), 0], [np.sin(q), np.cos(q), 0], [0, 0, 1]]
-            worst_joint = max(
-                worst_joint, float(np.linalg.norm(rel[:2, 3]))
-            )  # offset across the joint axis
-            worst_along = max(
-                worst_along, float(abs(rel[2, 3]))
-            )  # offset along it, which does not move the axis
+            worst_joint = max(worst_joint, float(np.linalg.norm(rel[:2, 3])))
+            worst_along = max(worst_along, float(abs(rel[2, 3])))
             worst_tilt = max(worst_tilt, float(np.degrees(np.arccos(np.clip(rel[2, 2], -1, 1)))))
             T_world[link] = base_T @ Rz
             T_match[link] = frames[0]
@@ -209,7 +198,6 @@ def main():
         "joint axes moved: kinematics changed, stop"
     )
 
-    # ---- link assignment --------------------------------------------------------------------------------------
     def try_inherit(n, link):
         Ti = np.linalg.inv(T_match[link])
         c = Ti[:3, :3] @ n["c"] + Ti[:3, 3]
@@ -249,14 +237,11 @@ def main():
             if n["top"] in BODY_ASSEMBLIES:
                 n.update(link="body", how="body assembly")
 
-    # motors: identify each motor instance, its housing-side link and output-side link
     motors = {}
     for n in new:
         if "RobStride 05 QDD 5.5N.m" in n["names"]:
             k = n["names"].index("RobStride 05 QDD 5.5N.m")
-            key = tuple(
-                n["ipath"][:k]
-            )  # ipath has one entry fewer than path at the root, so this is the motor component
+            key = tuple(n["ipath"][:k])
             mo = motors.setdefault(
                 tuple(n["ipath"][: k + 1]),
                 dict(
@@ -322,7 +307,6 @@ def main():
                 key=lambda mo: np.linalg.norm(mo["housing"]["c"] - n["c"]),
             )
             n.update(link=mo["house_link"], how="connector on the nearest motor housing")
-    # fasteners left over: a screw sits in holes of the parts it clamps, so it takes the link of the part whose surface is nearest
     mesh_dir = os.path.join(out_dir, "meshes")
     tri_cache = {}
 
@@ -377,7 +361,6 @@ def main():
         tgt = min(near, key=lambda s_: surface_distance(n["c"], s_))
         n.update(link=tgt["link"], how="fastener, nearest part surface", near=tgt["name"])
 
-    # ---- masses -----------------------------------------------------------------------------------------------
     pd, kw = mat["part_density_kg_m3"], mat["keyword_density_kg_m3"]
     merged_vol = collections.Counter()
     for n in new:
@@ -410,7 +393,6 @@ def main():
             n["density"], n["mass_from"] = hit, "fastener material in its name"
             n["mass"] = n["density"] * n["volume"]
 
-    # motor correction: bring each motor to its nominal mass with a solid cylinder at the housing
     cyl = mat["motor_correction_cylinder"]
     additions = []
     for key, mo in motors.items():
@@ -430,7 +412,6 @@ def main():
         f"motor correction: {min(a['mass'] for a in additions) * 1e3:.2f} to {max(a['mass'] for a in additions) * 1e3:.2f} g per motor (approved model: 128.80 g)"
     )
 
-    # ---- aggregate per link, in link frames ---------------------------------------------------------------------
     links = {}
     for link in [entry["name"] for entry in old["links"]]:
         Ti = np.linalg.inv(T_world[link])
@@ -453,7 +434,6 @@ def main():
         assert eig.min() > 0 and eig[0] + eig[1] >= eig[2] - 1e-12, f"{link}: inertia not physical"
         links[link] = dict(mass=M, com=com, inertia=I)
 
-    # ---- report -----------------------------------------------------------------------------------------------
     old_links = {entry["name"]: entry for entry in old["links"]}
     say("\nPER-LINK MASS (kg) and centre-of-mass shift (mm), approved -> new")
     for kind in ("body", "coxa", "femur", "tibia"):
@@ -522,7 +502,6 @@ def main():
         say(f"  {g[0]:5d} {g[1]:8.4f}  {k[:52]:52s} {dict(g[2])}  [{g[3]}]")
     say(f"  motor corrections: 18, {sum(a['mass'] for a in additions):.4f} kg")
 
-    # ---- write model.json and the URDF --------------------------------------------------------------------------
     os.makedirs(out_dir, exist_ok=True)
     model = dict(
         name="hexapod_mkii_step_20261122_candidate",

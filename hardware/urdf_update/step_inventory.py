@@ -20,13 +20,14 @@ from OCP.Bnd import Bnd_Box
 from OCP.BRepBndLib import BRepBndLib
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+from OCP.gp import gp_Pnt
 from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.STEPCAFControl import STEPCAFControl_Reader
 from OCP.TCollection import TCollection_ExtendedString
 from OCP.TDataStd import TDataStd_Name
 
-try:  # OCP 8 moved the label sequence
+try:  # constraint: OCP 8 moved the label sequence
     from OCP.collections import Sequence_TDF_Label as TDF_LabelSequence
 except ImportError:
     from OCP.TDF import TDF_LabelSequence as TDF_LabelSequence
@@ -38,9 +39,7 @@ from OCP.TDF import TDF_Label, TDF_Tool
 from OCP.TDocStd import TDocStd_Document
 from OCP.XCAFDoc import XCAFDoc_ColorType, XCAFDoc_DocumentTool, XCAFDoc_ShapeTool
 
-MERGE = (
-    "JETSON ORIN NANO SUPER DEV KIT",
-)  # vendor models with hundreds of tiny bodies: one mesh each
+MERGE = ("JETSON ORIN NANO SUPER DEV KIT",)
 DEFLECTION_MM, ANGLE_RAD = 0.08, 0.35
 
 
@@ -58,8 +57,6 @@ def volume_props(shape):
 
 def selftest():
     """A 10 x 20 x 30 box at an offset: volume, centre and inertia about the centre must match the closed form."""
-    from OCP.gp import gp_Pnt
-
     v, c, I = volume_props(BRepPrimAPI_MakeBox(gp_Pnt(5, 6, 7), 10, 20, 30).Shape())  # noqa: E741
     exact = v / 12 * np.diag([20**2 + 30**2, 10**2 + 30**2, 10**2 + 20**2])
     ok = abs(v - 6000) < 1e-6 and np.allclose(c, [10, 16, 22]) and np.allclose(I, exact, rtol=1e-9)
@@ -250,7 +247,6 @@ def main():
 
     for i in range(1, free.Length() + 1):
         visit(free.Value(i), np.eye(4), [name_of(free.Value(i))], [entry(free.Value(i))], [])
-    # the reader works in millimetres: convert to metres
     for s in shapes.values():
         s["volume"] *= 1e-9
         s["com"] = [x * 1e-3 for x in s["com"]]

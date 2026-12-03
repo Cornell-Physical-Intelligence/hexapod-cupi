@@ -120,7 +120,6 @@ class Model:
         self._mesh_cache: dict[str, np.ndarray] = {}
         self._sample_cache: dict[tuple[str, float], np.ndarray] = {}
 
-    # ---- kinematics -------------------------------------------------------
     def fk(self, q: dict[str, float]) -> dict[str, np.ndarray]:
         T = {"body": np.eye(4)}
         pending = dict(self.joints)
@@ -167,7 +166,6 @@ class Model:
         )
         return q, res, ok
 
-    # ---- geometry ---------------------------------------------------------
     def mesh(self, path: str) -> np.ndarray:
         if path not in self._mesh_cache:
             self._mesh_cache[path] = load_stl(path)

@@ -5,6 +5,7 @@ Usage: python weight_audit.py <path>/robot/hexapod_mkii_updated_v1 <path>/sensor
 
 import collections
 import json
+import re
 import sys
 
 import numpy as np
@@ -27,8 +28,6 @@ groups = collections.OrderedDict()
 for p in parts:
     if p["mesh"] not in vol:
         vol[p["mesh"]] = volume(p["mesh"])
-    import re
-
     key = re.sub(r"^mesh_\d+_", "", p["mesh"]).replace(".stl", "")
     g = groups.setdefault((key, p["mesh"]), dict(n=0, mass=0.0, links=collections.Counter()))
     g["n"] += 1
@@ -100,7 +99,6 @@ for r in sorted(rows, key=lambda r: (r[0] != "structure", r[0], -r[6])):
         )
 
 
-# one motor: vendor parts on lf_femur, extent along the joint axis (link z) and radially
 def quat_R(q):
     x, y, z, w = q
     return np.array(

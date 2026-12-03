@@ -12,7 +12,7 @@ import numpy as np
 sys.path.insert(0, sys.argv[5])
 from hexmodel import Model, load_stl  # noqa: E402
 
-GROUPS = [  # first match wins, on the mesh file name
+GROUPS = [
     (
         "robot_nylon",
         (
@@ -42,11 +42,11 @@ GROUPS = [  # first match wins, on the mesh file name
     ),
     ("robot_tibia", ("tibia_",)),
     ("robot_steel", ("m3_", "m4_", "pem_", "cirpattern", "revolve", "mirror", "3_16")),
-    ("robot_dark", ("",)),  # motors, connectors, battery, Jetson
+    ("robot_dark", ("",)),
 ]
 
 
-JETSON = {  # render material -> the material groups Onshape's Jetson model carries
+JETSON = {
     "jetson_pcb_black": ("carrier_board_black",),
     "jetson_pcb_green": ("green_board",),
     "jetson_black": (
@@ -75,7 +75,7 @@ JETSON = {  # render material -> the material groups Onshape's Jetson model carr
 def write_ply(path, tri):
     """Binary PLY with welded vertices, so the renderer can smooth-shade curved faces."""
     v = tri.reshape(-1, 3).astype(np.float32)
-    key = np.round(v.astype(np.float64) * 2e5).astype(np.int64)  # weld at 5 micrometres
+    key = np.round(v.astype(np.float64) * 2e5).astype(np.int64)
     _, idx, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
     verts, faces = v[idx], inv.reshape(-1, 3).astype(np.int32)
     ok = (faces[:, 0] != faces[:, 1]) & (faces[:, 1] != faces[:, 2]) & (faces[:, 0] != faces[:, 2])
@@ -107,7 +107,7 @@ def main():
         for path, Tv, scale in items:
             name = os.path.basename(path).lower()
             if real_jetson and "jetson_orin_nano_super_dev_kit_box" in name:
-                continue  # the URDF carries the kit as a box; the scene uses the real one
+                continue
             group = next(
                 g
                 for g, keys in GROUPS

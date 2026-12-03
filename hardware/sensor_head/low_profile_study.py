@@ -17,9 +17,9 @@ import mount_study as ms  # noqa: E402
 from gait_plus_y import live_fraction, poses_toward_plus_y  # noqa: E402
 from hexmodel import Model  # noqa: E402
 
-BODY_FRONT = 0.225  # the hip lobes reach this far ahead of the body origin (m)
-DECK = 0.1593  # deck top above ground (m)
-CANDIDATES = [  # label, lens ahead of the body origin (m), lens above ground (m), pitches (deg down)
+BODY_FRONT = 0.225
+DECK = 0.1593
+CANDIDATES = [
     ("tall mount on 80 mm posts (first version)", 0.245, 0.240, (45,)),
     ("nose tip, at deck height", 0.245, 0.160, (45,)),
     ("under a folded lip at the nose", 0.240, 0.123, (35,)),

@@ -19,7 +19,7 @@ sys.path.insert(0, sys.argv[4])
 from hexmodel import Model, load_stl  # noqa: E402
 from mass_props import mesh_props, quat_matrix  # noqa: E402
 
-POS_TOL, VOL_TOL = 0.0006, 0.03  # 0.6 mm, 3 %
+POS_TOL, VOL_TOL = 0.0006, 0.03
 
 
 def main():
@@ -27,9 +27,7 @@ def main():
     m = Model(robot_dir)
     d = json.load(open(f"{robot_dir}/model_rs05_mass_corrected.json"))
     inv = json.load(open(inv_path))
-    q_cad = {
-        j["name"]: j["cad_value"] for j in d["joints"]
-    }  # the pose the legs hold in the CAD export
+    q_cad = {j["name"]: j["cad_value"] for j in d["joints"]}
     assert set(q_cad) == set(m.joints), "joint names differ between model.json and the URDF"
     T_link = m.fk(q_cad)
     cache = {}

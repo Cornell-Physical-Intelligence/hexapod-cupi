@@ -17,7 +17,6 @@ import time
 import numpy as np
 from hexmodel import Model
 
-# ---- candidate cameras: depth FOV (deg), min depth along the optical axis (m), stereo baseline (m), body W x H x D (m)
 CAMERAS = {
     "Gemini 305": dict(
         h=88, v=65, minz=0.07, base=0.018, grams=68, projector=False, box=(0.042, 0.042, 0.023)
@@ -41,10 +40,10 @@ CAMERAS = {
         h=87, v=58, minz=0.35, base=0.095, grams=116, projector=True, box=(0.124, 0.026, 0.029)
     ),
 }
-NOSE_FWD, BOOM_FWD = 0.245, 0.305  # the front face of the body is 0.225 m ahead of the body origin
+NOSE_FWD, BOOM_FWD = 0.245, 0.305
 HEIGHTS = [round(h, 2) for h in np.arange(0.14, 0.321, 0.02)]
-PITCHES = list(range(15, 91, 5))  # degrees below horizontal
-PAIR_OFFSET = 0.035  # lateral offset of each camera in a two-camera rig (m)
+PITCHES = list(range(15, 91, 5))
+PAIR_OFFSET = 0.035
 RIGS = [
     dict(name="single, nose", cams=[(0.0, NOSE_FWD, 0)], heights=HEIGHTS),
     dict(name="single, boom +6 cm", cams=[(0.0, BOOM_FWD, 0)], heights=[0.20, 0.24, 0.28]),
@@ -57,24 +56,22 @@ RIGS = [
     for y in (20, 30, 40)
 ]
 
-# ---- gait used to pose the legs: tripod, stance travel STRIDE per step, K samples per cycle --------------------
 STRIDE, LIFT, K = 0.08, 0.03, 8
-STEP = 2 * STRIDE / K  # body advance per sample (m)
-TRIPOD_A = ("lf", "rm", "lr")  # swings during samples 0..K/2, touches down at K/2
-PATCH_R = 0.03  # touchdown patch radius (m)
-LOOKBACK = 1.2  # how far back along the walk a patch may have been seen (m)
+STEP = 2 * STRIDE / K
+TRIPOD_A = ("lf", "rm", "lr")
+PATCH_R = 0.03
+LOOKBACK = 1.2
 RELIEF = (
     0.0,
     0.03,
     0.06,
-)  # ground raised under the touchdown patch (rock / step / body riding low), m
-LIVE_STEPS = 2  # "live" = seen within the last LIVE_STEPS samples (4 cm of travel) before touchdown
+)
+LIVE_STEPS = 2
 
-# ---- grids -----------------------------------------------------------------------------------------------------
 CELL = 0.005
 XS = np.arange(-0.6, 0.6 + 1e-9, CELL)
 YS = np.arange(-0.5, 1.7 + 1e-9, CELL)
-GX, GY = np.meshgrid(XS, YS)  # (ny, nx)
+GX, GY = np.meshgrid(XS, YS)
 BIN = np.deg2rad(0.4)
 NLON, NLAT = 900, 450
 SPACING = 0.001
@@ -151,7 +148,7 @@ def _bins(d: np.ndarray):
 def range_buffer(points: np.ndarray, C: np.ndarray) -> np.ndarray:
     """Nearest robot surface range per direction bin, splatted wide enough that 1 mm samples leave no holes."""
     r, lat, j, i = _bins(points - C)
-    need = SPACING / np.maximum(r * np.cos(lat), 1e-4) / BIN  # sample spacing in bins
+    need = SPACING / np.maximum(r * np.cos(lat), 1e-4) / BIN
     zb = np.full((NLAT, NLON), np.inf, np.float32)
     for hw, lo, hi in [
         (1, -1.0, 1.0),
@@ -195,9 +192,7 @@ def selftest():
     rng = np.random.default_rng(1)
     n = 200_000
     rr, th = 0.05 * np.sqrt(rng.random(n)), 2 * np.pi * rng.random(n)
-    disc = np.stack(
-        [rr * np.cos(th) + 0.03, rr * np.sin(th) + 0.10, np.full(n, 0.10)], 1
-    )  # r = 5 cm disc at z = 0.10
+    disc = np.stack([rr * np.cos(th) + 0.03, rr * np.sin(th) + 0.10, np.full(n, 0.10)], 1)
     G = np.stack([GX, GY, np.zeros_like(GX)], -1)
     shadow = occluded(range_buffer(disc, C), G, C)
     scale = 0.25 / 0.15
@@ -220,9 +215,6 @@ def evaluate(rig_cams, h, cam, pitch, poses, feet0, buffers):
     Cs = [np.array([lat, fwd, h]) for lat, fwd, _ in rig_cams]
     yaws = [y for _, _, y in rig_cams]
     row = {}
-    # A. live view of the front touchdown patches just before the foot lands. For each patch cell take the largest
-    #    optical-axis depth at which it was in view and unoccluded during the last LIVE_STEPS samples; the 5th
-    #    percentile is the largest min depth a camera may have and still measure 95 % of the patch.
     for ri, dz in enumerate(RELIEF):
         need = []
         views = [
@@ -240,7 +232,6 @@ def evaluate(rig_cams, h, cam, pitch, poses, feet0, buffers):
                     best = np.maximum(best, np.where(ok, zc[yy, ix], -1.0))
             need.append(float(np.percentile(best, 5, method="lower")))
         row[f"usable_minz_{int(dz * 100)}cm"] = max(min(need), 0.0)
-    # B. flat ground with this camera's real min depth: every foot's patch seen before landing (map memory)?
     vis = np.zeros((K,) + GX.shape, bool)
     for C, yw in zip(Cs, yaws):
         inside, zc = frustum(G, C, pitch, cam, yw)
@@ -263,13 +254,12 @@ def evaluate(rig_cams, h, cam, pitch, poses, feet0, buffers):
             )
         row[f"{group}_cov"] = float(min(cov))
         row[f"{group}_blind_m"] = None if None in blind else max(blind)
-    # C. are the front feet themselves visible while on the ground?
     fv = []
     for leg in ("lf", "rf"):
         for k in range(K):
             kk = k if leg in TRIPOD_A else (k + K // 2) % K
             if 0 < kk < K // 2:
-                continue  # in the air
+                continue
             tip = poses[k]["tips"][leg]
             seen = np.zeros(len(tip), bool)
             for C, yw in zip(Cs, yaws):
@@ -279,7 +269,6 @@ def evaluate(rig_cams, h, cam, pitch, poses, feet0, buffers):
             fv.append(float(seen.mean()))
     row["foot_visible_surface"] = float(np.mean(fv))
     row["foot_seen_frac"] = float(np.mean(np.array(fv) >= 0.10))
-    # D. extent of the valid view (static, sample 0): centreline near/far, and half-width across the touchdown line
     col = vis[0][:, len(XS) // 2]
     fwd0 = rig_cams[0][1]
     row["near_m"] = float(YS[col][0] - fwd0) if col.any() else None
@@ -295,7 +284,7 @@ def evaluate(rig_cams, h, cam, pitch, poses, feet0, buffers):
     td = feet0["lf"] + np.array([0, STRIDE / 2 + STEP, 0])
     rng = float(np.linalg.norm(td - Cs[0]))
     _, zpatch = frustum(td[None], Cs[0], pitch, cam, yaws[0])
-    fpx = 640 / np.tan(np.deg2rad(cam["h"] / 2))  # focal length at 1280 px wide
+    fpx = 640 / np.tan(np.deg2rad(cam["h"] / 2))
     row.update(
         patch_range_m=rng,
         patch_incidence_deg=float(np.rad2deg(np.arcsin(h / rng))),
@@ -377,7 +366,6 @@ def main():
                         )
                     )
         print(f"  {rig['name']}: done ({time.time() - t0:.0f}s)", flush=True)
-    # ---- lidar: lowest optical-origin height with a clear field of view, with and without a nose camera ----
     lidar = []
     for ho in np.arange(0.18, 0.361, 0.02):
         o = np.array([0.0, 0.0, ho])

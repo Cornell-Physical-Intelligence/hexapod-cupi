@@ -39,7 +39,7 @@ def material(name, color, metallic=0.0, roughness=0.5, coat=0.0):
 FINISH = os.environ.get("FINISH", "black")
 PLATE = {"black": ((0.022, 0.023, 0.026), 0.85, 0.42), "clear": ((0.78, 0.79, 0.81), 1.0, 0.40)}[
     FINISH
-]  # Type II anodise
+]
 
 MATS = {
     "head_plate": material("plate_" + FINISH, *PLATE),
@@ -78,19 +78,20 @@ for name, mat in MATS.items():
         continue
     before = set(bpy.data.objects)
     bpy.ops.wm.ply_import(filepath=path)
-    obj = (set(bpy.data.objects) - before).pop()  # the importer's selection is not reliable
+    obj = (
+        set(bpy.data.objects) - before
+    ).pop()  # constraint: Blender's PLY importer does not reliably select the new object
     obj.name = name
     me = obj.data
     me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
     try:
         me.set_sharp_from_angle(angle=math.radians(32))
-    except Exception as e:  # older API: leave flat-shaded edges alone
+    except Exception as e:  # constraint: older Blender API has no set_sharp_from_angle
         print("auto smooth unavailable:", e)
     me.materials.append(mat)
 print(f"imported meshes in {time.time() - t0:.0f}s", flush=True)
 
 
-# seamless backdrop: floor that curves up behind the robot, turned to face each view
 def backdrop():
     prof = [(-8.0, 0.0), (1.4, 0.0)]
     r, n = 1.6, 24
@@ -162,7 +163,7 @@ except Exception:
     pass
 scene.view_settings.exposure = -0.75
 
-VIEWS = {  # name: (camera position, look-at, focal length mm, aspect)
+VIEWS = {
     "hero": ((0.72, 0.95, 0.50), (0.0, 0.08, 0.015), 50, 1.6),
     "detail": ((0.42, 0.54, 0.26), (0.0, 0.135, 0.072), 58, 1.5),
     "side": ((1.05, 0.150, 0.085), (0.0, 0.150, 0.045), 100, 1.6),
@@ -181,7 +182,7 @@ for name, (loc, target, focal, aspect) in VIEWS.items():
         0,
         0,
         math.atan2(target[1] - loc[1], target[0] - loc[0]),
-    )  # the curve sits behind the robot
+    )
     cam.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
     cam_data.lens = focal
     scene.render.resolution_x, scene.render.resolution_y = WIDTH, int(WIDTH / aspect)

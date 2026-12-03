@@ -12,7 +12,7 @@ def mesh_props(tri: np.ndarray):
     det = np.einsum("ij,ij->i", tri[:, 0], np.cross(tri[:, 1], tri[:, 2]))
     vol = det.sum() / 6.0
     com = (det[:, None] * tri.sum(1)).sum(0) / 24.0 / vol
-    A = np.transpose(tri, (0, 2, 1))  # columns are the vertices
+    A = np.transpose(tri, (0, 2, 1))
     cov = np.einsum("n,nij,jk,nlk->il", det, A, _CANON, A)
     I0 = np.trace(cov) * np.eye(3) - cov
     Ic = I0 - vol * (com @ com * np.eye(3) - np.outer(com, com))

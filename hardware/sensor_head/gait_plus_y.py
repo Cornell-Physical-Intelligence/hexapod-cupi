@@ -11,7 +11,7 @@ RENAME = {
     "rf": "rr",
     "lm": "lm",
     "rm": "rm",
-}  # legs as seen when +Y is forward
+}
 
 
 def sample(tri, spacing, seed=0):

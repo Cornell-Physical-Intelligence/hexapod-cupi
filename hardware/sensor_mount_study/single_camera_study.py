@@ -16,7 +16,7 @@ from hexmodel import Model
 HEIGHTS = (0.16, 0.18, 0.20, 0.22, 0.24)
 HFOVS = (90, 100, 110, 120, 130, 140)
 BASELINES = (0.02, 0.05, 0.075)
-NAMED = {  # single-device candidates; min depth is the figure for the resolution named in the README
+NAMED = {
     "Luxonis OAK-D Pro W (640x400)": dict(h=127, v=79.5, minz=0.13, base=0.075),
     "Luxonis OAK-D Pro W (1280x800)": dict(h=127, v=79.5, minz=0.25, base=0.075),
     "RealSense D585 Pro (ships 2027)": dict(h=120, v=100, minz=0.15, base=0.05),
@@ -25,7 +25,7 @@ NAMED = {  # single-device candidates; min depth is the figure for the resolutio
 }
 
 
-def vfov(h):  # 16:10 imager behind a rectilinear (rectified) view
+def vfov(h):
     return min(float(np.degrees(2 * np.arctan(np.tan(np.radians(h / 2)) * 0.625))), 100.0)
 
 

@@ -6,12 +6,12 @@ Finecables MA12F drawing (41 mm long, 14.5 mm nut), the make Livox names for the
 typical values for those conductor counts and are marked as assumptions in the output.
 Orbbec Gemini 336: the USB-C to USB-A cable from its box. The USB-C plug body is drawn at the USB Type-C limit for an
 overmould (12.35 x 6.5 mm).
-
 Body frame, millimetres. The Jetson's ports face the body centre (-Y); their positions are read from the robot CAD.
 """
 
 from __future__ import annotations
 
+import json
 import math
 import os
 import sys
@@ -22,14 +22,15 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sensor_head as sh  # noqa: E402
 
-JETSON_RJ45 = np.array([27.0, 79.0, 22.8])  # mouth of the Ethernet jack
-JETSON_USB = np.array([9.6, 79.1, 28.3])  # mouth of a USB-A port, upper row
+JETSON_RJ45 = np.array([27.0, 79.0, 22.8])
+JETSON_USB = np.array([9.6, 79.1, 28.3])
 M12_LEN, M12_NUT_D, M12_NUT_LEN, M12_BODY_D = 41.0, 14.5, 11.0, 12.0
-LIVOX_CABLE_D, ETH_D, LEAD_D = 7.0, 5.5, 4.0  # assumed outer diameters
-USB_CABLE_D = 4.5  # assumed, a USB 3 cable
-USBC_BODY = (22.0, 12.35, 6.5)  # length, width, thickness of the USB-C plug's overmould
+# shortcut: LIVOX_CABLE_D to USB_CABLE_D are typical diameters, not published; replace them when the cables are measured
+LIVOX_CABLE_D, ETH_D, LEAD_D = 7.0, 5.5, 4.0
+USB_CABLE_D = 4.5
+USBC_BODY = (22.0, 12.35, 6.5)
 USBC_BOOT = 9.0
-LIVOX_TOTAL, USB_TOTAL = 1500.0, 1000.0  # lengths as sold
+LIVOX_TOTAL, USB_TOTAL = 1500.0, 1000.0
 
 
 def tube(points, d):
@@ -120,9 +121,7 @@ def livox():
         ),
     )
     end = p0 + d * M12_LEN
-    slack = coil(
-        (-26.0, -22.0), 34.0, 180.0, 5.5, 51.0, 10.3
-    )  # enters on its west side, leaves heading north on its east side
+    slack = coil((-26.0, -22.0), 34.0, 180.0, 5.5, 51.0, 10.3)
     thick, len_thick = run(
         [
             [
@@ -214,10 +213,8 @@ def usb():
     )
     plug, _ = sh.place_camera(group(plug, boot))
     s = sh.camera_point(x0 - length - USBC_BOOT, sh.CAM_USB[1], sh.CAM_USB[2])
-    a_end = JETSON_USB + (0, -42, 0)  # back of the USB-A plug's boot
-    slack = coil(
-        (50.0, -12.0), 20.0, 0.0, -4.5, 32.0, 9.0
-    )  # enters on its east side heading back, leaves heading north on its west side
+    a_end = JETSON_USB + (0, -42, 0)
+    slack = coil((50.0, -12.0), 20.0, 0.0, -4.5, 32.0, 9.0)
     cable, len_c = run(
         [
             [
@@ -278,8 +275,6 @@ def build():
 
 
 if __name__ == "__main__":
-    import json
-
     parts, info = build()
     print(json.dumps(info, indent=1))
     for k, v in parts.items():

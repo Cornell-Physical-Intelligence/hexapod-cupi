@@ -29,7 +29,7 @@ from gait_plus_y import live_fraction, poses_toward_plus_y, sample  # noqa: E402
 from hexmodel import Model, load_stl  # noqa: E402
 
 X_HALF, Y_LO, Y_HI, UP = 0.5, -0.42, 1.25, 3
-NOSE = 0.245  # lens position of the first version, 20 mm ahead of the body's front face
+NOSE = 0.245
 SWEEP_PITCHES = (25, 35, 45, 55)
 
 
@@ -73,7 +73,7 @@ def main():
     k_left, k_right = (
         ms.K // 2 - 1,
         ms.K - 1,
-    )  # each half is drawn one sample before its front foot lands
+    )
     left_half = ms.GX >= 0
 
     def silhouette(k):
@@ -152,7 +152,6 @@ def main():
             flush=True,
         )
 
-    # ---- how low the lens can go: best pitch at each height, set back and at the nose tip ------------------------
     chart = {}
     for key, fwd in (("back", built[0]), ("nose", NOSE)):
         pts = []
@@ -171,7 +170,6 @@ def main():
     chart["built"] = dict(mm=panels[0]["above_deck_mm"], live=panels[0]["live"], pitch=built[2])
     chart["first"] = dict(mm=panels[2]["above_deck_mm"], live=panels[2]["live"], pitch=45)
 
-    # ---- what lowering the lidar costs: the robot's own shadow in its view ----------------------------------------
     origin_y = head["lidar_axis_y"] / 1000
     el = np.arange(-7, 52.01, 0.5)
     lidar = []

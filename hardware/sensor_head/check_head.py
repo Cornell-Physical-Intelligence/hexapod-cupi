@@ -19,7 +19,7 @@ from gait_plus_y import live_fraction, poses_toward_plus_y, sample  # noqa: E402
 from hexmodel import Model, load_stl  # noqa: E402
 
 PARTS = ("plate", "lidar", "camera", "screws", "cable_metal", "cable_livox", "cable_usb")
-EL = np.arange(-7, 52.01, 0.5)  # the elevations lidar_blockage samples
+EL = np.arange(-7, 52.01, 0.5)
 
 
 def camera_view(label, poses, feet0, cam, lens, pitch):
@@ -81,7 +81,6 @@ def main():
     poses, feet0 = poses_toward_plus_y(m)
     out = {}
 
-    # ---- camera: the front footholds, with and without the head's own parts in the way -----------------------
     cam = ms.CAMERAS["Gemini 336"]
     lens = np.array([0.0, info["lens"]["y"] / 1000, info["lens"]["above_ground"] / 1000])
     pitch = info["lens"]["pitch_down_deg"]
@@ -98,7 +97,6 @@ def main():
         ),
     }
 
-    # ---- lidar: share of the -7..+52 degree view blocked at any gait sample -----------------------------------
     origin = np.array([0.0, info["lidar_axis_y"] / 1000, info["lidar_origin_above_ground"] / 1000])
     alone = ms.lidar_blockage(poses, origin)
     with_head = ms.lidar_blockage(
@@ -119,7 +117,6 @@ def main():
     )
     print("lidar:", json.dumps(out["lidar"]))
 
-    # ---- clearances to the robot while it walks, and over the full hip swing -----------------------------------
     trees = {n: cKDTree(head[n]) for n in ("camera", "lidar", "plate", "screws")}
     gait = {n: 1e9 for n in trees}
     for p in poses:
@@ -136,7 +133,7 @@ def main():
     for leg in m.LEGS:
         yaw, femur, tibia = m.leg_joints(leg)
         for a in np.linspace(*lim[yaw], 13):
-            for lift in (0.0, np.radians(25)):  # nominal leg, and femur raised
+            for lift in (0.0, np.radians(25)):
                 q = dict(m.q_nominal)
                 q[yaw], q[femur] = a, m.q_nominal[femur] - lift
                 pts = np.concatenate(
@@ -174,7 +171,7 @@ def main():
     print("clearances:", json.dumps(out["clearance_mm"]))
     json.dump(out, open(os.path.join(head_dir, "check_head.json"), "w"), indent=1)
 
-    # ---- solid interference between the plate, the sensors and the screws -----------------------------------
+    # constraint: cadquery needs the cadquery-ocp OpenCascade wheels, built upstream for a few platforms only
     import cadquery as cq
     import sensor_head as sh
 

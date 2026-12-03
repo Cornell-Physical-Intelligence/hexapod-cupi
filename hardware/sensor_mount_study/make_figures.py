@@ -28,7 +28,7 @@ BLUE, ORANGE, AQUA = (
     "#2a78d6",
     "#eb6834",
     "#1baf7a",
-)  # categorical slots 1-3 (validated, all-pairs, light surface)
+)
 plt.rcParams.update(
     {
         "font.family": ["Helvetica Neue", "Arial", "DejaVu Sans"],
@@ -87,9 +87,7 @@ def fig_requirement(sweep, out):
             color=INK2,
             clip_on=False,
         )
-    h1, y1 = curve(
-        "single, nose", "Gemini 345Lg"
-    )  # 104 deg lens: the widest single view, defines the single-camera line
+    h1, y1 = curve("single, nose", "Gemini 345Lg")
     h90, _ = curve("single, nose", "Gemini 336")
     h2, y2 = curve("pair, yawed ±20°", "Gemini 336")
     ax.plot(
@@ -200,7 +198,6 @@ def fig_maps(m, out):
         for leg, f in zip(m.LEGS, m.stance["neutral_feet_body_m"])
     }
     G = np.stack([ms.GX, ms.GY, np.zeros_like(ms.GX)], -1)
-    # Each half of the map is drawn at the instant that side's front foot is one sample (2 cm) from landing.
     k_left, k_right = ms.K // 2 - 1, ms.K - 1
     left_half = ms.GX >= 0
 
@@ -297,7 +294,7 @@ def fig_maps(m, out):
         ax.set_title(f"{title}\n", fontsize=11, fontweight="bold", color=INK, loc="left", pad=16)
         ax.text(0.0, 1.045, sub, transform=ax.transAxes, fontsize=9.5, color=INK2, ha="left")
         ax.text(0.0, 1.008, verdict, transform=ax.transAxes, fontsize=9.5, color=INK, ha="left")
-        ax.set_xlim(0.5, -0.5)  # robot's left on the left of the page
+        ax.set_xlim(0.5, -0.5)
         ax.set_ylim(-0.42, 1.25)
         ax.set_aspect("equal")
         ax.set_xticks([0.25, 0, -0.25])

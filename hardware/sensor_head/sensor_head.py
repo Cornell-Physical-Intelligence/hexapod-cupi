@@ -26,80 +26,70 @@ from OCP.gp import gp_Pnt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import robot_parts as rp  # noqa: E402
 
-# ---- SendCutSend, 5052 H32, 0.125 in (their published bend table and 5052 design rules) -------------------------
-T = 3.175  # thickness
-R_IN = 3.175  # effective inside bend radius
-K = 0.44  # K-factor
-DIE = 16.0  # die width (0.630 in): cut features stay at least DIE / 2 from a bend centreline
-MIN_FLANGE = 12.09  # minimum formed flange (0.476 in)
-MIN_CUT = T  # smallest hole or slot width
-EDGE = 2 * T  # hole edge to part edge
+# constraint: SendCutSend's published bend table and 5052 design rules for 0.125 in 5052 H32 set T to EDGE
+T = 3.175
+R_IN = 3.175
+K = 0.44
+DIE = 16.0
+MIN_FLANGE = 12.09
+MIN_CUT = T
+EDGE = 2 * T
 
-# ---- robot ------------------------------------------------------------------------------------------------------
 ORIGIN_ABOVE_GROUND = 97.8
-DECK_TOP = 61.5  # top face of the nylon top enclosure
-PANEL = rp.matrices("BODY SIDE PANEL LONG")[
-    rp.instance_at("BODY SIDE PANEL LONG", 1, 1)
-]  # the right front long panel
-PANEL_WALL_Y = -28.0  # panel frame: outer face of its wall; the flanges run in to y = 0
-WALL_N = PANEL[:3, :3] @ np.array(
-    [0.0, -1.0, 0.0]
-)  # outward normal of that wall, in the body frame
-WALL_U = PANEL[:3, :3] @ np.array([1.0, 0.0, 0.0])  # along the wall, toward the front
+DECK_TOP = 61.5
+PANEL = rp.matrices("BODY SIDE PANEL LONG")[rp.instance_at("BODY SIDE PANEL LONG", 1, 1)]
+PANEL_WALL_Y = -28.0
+WALL_N = PANEL[:3, :3] @ np.array([0.0, -1.0, 0.0])
+WALL_U = PANEL[:3, :3] @ np.array([1.0, 0.0, 0.0])
 
-# ---- new PEM nuts in the walls of the long panels (the only change to the robot) ----------------------------------
-NUT_X = (6.0, 26.0)  # panel frame, along the wall; repeated at -x so one panel fits both sides
-NUT_Z = 15.0  # panel frame, above the wall's mid height: as high as the panel's own bend allows
-NUT_HOLE = 4.22  # hole for an M3 self-clinching nut (PEM S-M3)
+NUT_X = (6.0, 26.0)
+NUT_Z = 15.0
+NUT_HOLE = 4.22  # constraint: hole size for a PEM S-M3 self-clinching nut
 
-# ---- sensors ----------------------------------------------------------------------------------------------------
 LENS_Y, LENS_ABOVE_GROUND, PITCH = (
     200.0,
     174.5,
     25.0,
-)  # from low_profile_study.py: set back over the deck's end rim
+)
 CAM_BACK_Z, CAM_FRONT_Z, CAM_HALF_H = (
     -18.65,
     12.0,
     12.51,
-)  # Gemini 336 housing: back face, front window, half height
-CAM_M3_X = 22.5  # two M3 threads on the back, 45 mm apart
-CAM_USB = (-34.2, 0.0, -13.33)  # camera frame: where the USB-C plug's body starts, pointing -x
+)
+CAM_M3_X = 22.5
+CAM_USB = (-34.2, 0.0, -13.33)
 LIDAR_BASE_Y, LIDAR_ORIGIN_UP = (
     -25.93,
     47.0,
-)  # Mid-360 CAD frame: underside; optical origin above underside
-LIDAR_FRONT, LIDAR_REAR = 32.4, 40.3  # body ahead of its axis; connector behind it
-LIDAR_PLUG = (32.4, -11.67)  # Mid-360 CAD frame: face the M12 plug seats on (x), connector axis (y)
+)
+LIDAR_FRONT, LIDAR_REAR = 32.4, 40.3
+LIDAR_PLUG = (32.4, -11.67)
 LIDAR_HOLES = [
     (24.0, 18.0),
     (24.0, -18.0),
     (-24.0, 18.0),
     (-24.0, -18.0),
-]  # 4 x M3, 48 x 36 mm, in its x/z
-LIDAR_GAP = 2.0  # lidar body to the start of the tongue's bend
+]
+LIDAR_GAP = 2.0
 
-# ---- plate ------------------------------------------------------------------------------------------------------
-TAB_W = 45.0  # half width of the spine and of the camera tongue: the camera's own width
-TAB_PAST_HOLES = (
-    11.0  # tongue beyond the camera's screw line; it stops 1.5 mm below the camera's top edge
-)
-ROUND_IN, ROUND_OUT = 16.0, 10.0  # radii on inside and outside corners of the outline
+TAB_W = 45.0
+TAB_PAST_HOLES = 11.0
+ROUND_IN, ROUND_OUT = 16.0, 10.0
 FLANGE_X = (
     -2.5,
     34.5,
-)  # each strap and its down flange along the wall, panel frame; clear of the front leg's swing
-FLANGE_GAP = 0.3  # flange inner face to the wall
-FLANGE_BOTTOM = 33.85  # body frame z of the flange's lower edge
-FLANGE_HOLE = 3.9  # M3 clearance, loose enough to let the plate settle on the ring
+)
+FLANGE_GAP = 0.3
+FLANGE_BOTTOM = 33.85
+FLANGE_HOLE = 3.9
 
-Z_BOT = DECK_TOP  # the plate lies on the deck ring
+Z_BOT = DECK_TOP
 Z_TOP = Z_BOT + T
-BEND = 90.0 - PITCH  # the tongue is bent up by this much
+BEND = 90.0 - PITCH
 B, P = math.radians(BEND), math.radians(PITCH)
-BA = B * (R_IN + K * T)  # bend allowance, tongue
-BA90 = math.pi / 2 * (R_IN + K * T)  # bend allowance, the two down flanges
-APEX_SETBACK = (R_IN + T) * math.tan(B / 2)  # outside tangent point to the outside apex
+BA = B * (R_IN + K * T)
+BA90 = math.pi / 2 * (R_IN + K * T)
+APEX_SETBACK = (R_IN + T) * math.tan(B / 2)
 
 
 def derive():
@@ -109,21 +99,19 @@ def derive():
     back_y, back_z = (
         LENS_Y - depth * math.cos(P),
         lens_z + depth * math.sin(P),
-    )  # centre of the camera's back face
-    along = (back_z - Z_BOT) / math.sin(B)  # from the outside apex, up the tongue
-    y_t = back_y - along * math.cos(B) - APEX_SETBACK  # where the flat ends
+    )
+    along = (back_z - Z_BOT) / math.sin(B)
+    y_t = back_y - along * math.cos(B) - APEX_SETBACK
     return y_t, along - APEX_SETBACK
 
 
 Y_T, CAM_S = derive()
 TAB_LEN = CAM_S + TAB_PAST_HOLES
-AXIS = (0.0, Y_T, Z_TOP + R_IN)  # tongue bend axis, parallel to X
-LIDAR_Y = math.floor(
-    Y_T - LIDAR_GAP - LIDAR_FRONT
-)  # lidar axis: as close behind the tongue as it fits
+AXIS = (0.0, Y_T, Z_TOP + R_IN)
+LIDAR_Y = math.floor(Y_T - LIDAR_GAP - LIDAR_FRONT)
 FLANGE_MID = sum(FLANGE_X) / 2
 FLANGE_HALF = (FLANGE_X[1] - FLANGE_X[0]) / 2
-FLANGE_FLAT = Z_BOT - R_IN - FLANGE_BOTTOM  # straight part of the down flange, below its bend
+FLANGE_FLAT = Z_BOT - R_IN - FLANGE_BOTTOM
 NUT_WORLD_Z = float(PANEL[2, 3]) + NUT_Z
 
 
@@ -133,11 +121,9 @@ def wall_point(xl, inset=0.0):
     return p[:2] - inset * WALL_N[:2]
 
 
-TANGENT_INSET = R_IN - FLANGE_GAP  # the flange's bend starts this far inside the wall's outer face
-SADDLE_ORIGIN = wall_point(FLANGE_MID, TANGENT_INSET)  # middle of the right bend's tangent line
-SADDLE_ANGLE = math.degrees(
-    math.atan2(-WALL_U[1], -WALL_U[0])
-)  # local x runs back along the wall, local y outward
+TANGENT_INSET = R_IN - FLANGE_GAP
+SADDLE_ORIGIN = wall_point(FLANGE_MID, TANGENT_INSET)
+SADDLE_ANGLE = math.degrees(math.atan2(-WALL_U[1], -WALL_U[0]))
 
 
 def to_wall(obj, mirror=False):
@@ -156,9 +142,7 @@ def wall_xy(lx, ly, mirror=False):
 
 
 _A = wall_xy(FLANGE_HALF, 0.0)
-REAR_Y = _A[1] - _A[0] * float(
-    WALL_N[1] / WALL_N[0]
-)  # where the two straps' rear edges meet, on the centreline
+REAR_Y = _A[1] - _A[0] * float(WALL_N[1] / WALL_N[0])
 
 
 def strap_at_spine(lx):
@@ -260,7 +244,7 @@ def formed_tongue():
 
 def saddle(mirror=False):
     """One strap's 90 degree bend and the flange that hangs outside the wall, with two M3 holes."""
-    cz = Z_BOT - R_IN  # bend axis height; the bend is below the plate
+    cz = Z_BOT - R_IN
     arc = (
         cq.Workplane("YZ")
         .moveTo(0, cz + R_IN)
@@ -326,7 +310,7 @@ def flange_flat(z, mirror):
         (-FLANGE_HALF, length),
     ]
     body = rounded(pts, z, r_in=0, r_out=6.0).intersect(slab(-200, 200, -0.01, 300, z))
-    drop = Z_BOT - R_IN - NUT_WORLD_Z  # hole centre below the end of the bend
+    drop = Z_BOT - R_IN - NUT_WORLD_Z
     for xl in NUT_X:
         body = drill(body, FLANGE_MID - xl, BA90 + drop, FLANGE_HOLE, z)
     return to_wall(body, mirror)
@@ -385,8 +369,8 @@ def flat_pattern(path):
 def place_lidar(shape):
     """Mid-360 CAD frame (x toward its connector, y up, z) -> body frame, connector pointing toward the body centre."""
     return (
-        shape.rotate((0, 0, 0), (1, 0, 0), 90)  # y up -> Z up
-        .rotate((0, 0, 0), (0, 0, 1), -90)  # its x axis -> -Y
+        shape.rotate((0, 0, 0), (1, 0, 0), 90)
+        .rotate((0, 0, 0), (0, 0, 1), -90)
         .translate((0, LIDAR_Y, Z_TOP - LIDAR_BASE_Y))
     )
 
@@ -415,9 +399,9 @@ def camera_point(x, y, z):
 def place_camera(shape):
     """Gemini 336 housing -> on the tongue's outer face, looking PITCH degrees down."""
     by, bz = camera_back()
-    s = shape.translate((0, 0, -CAM_BACK_Z))  # back face to the origin
-    s = s.rotate((0, 0, 0), (0, 1, 0), 180)  # view axis -> -Z, width axis -> -X
-    s = s.rotate((0, 0, 0), (1, 0, 0), 90 - PITCH)  # tip the view axis forward: (0, cos p, -sin p)
+    s = shape.translate((0, 0, -CAM_BACK_Z))
+    s = s.rotate((0, 0, 0), (0, 1, 0), 180)
+    s = s.rotate((0, 0, 0), (1, 0, 0), 90 - PITCH)
     return s.translate((0, by, bz)), (by, bz)
 
 
@@ -488,7 +472,7 @@ def modified_panel():
 def driver_paths(d, length=110.0):
     """Straight tool paths onto the camera's two screws, from behind the tongue."""
     by, bz = camera_back()
-    n = (-math.cos(P), math.sin(P))  # out of the tongue's back face, in (y, z)
+    n = (-math.cos(P), math.sin(P))
     y0, z0 = by + n[0] * (T + 2.0), bz + n[1] * (T + 2.0)
     return [
         cq.Workplane("XY").add(
@@ -518,7 +502,6 @@ def main():
     lidar, camera, back = load_sensors(vendor)
     mount_screws, small_screws = hardware()
 
-    # ---- numbers to check -----------------------------------------------------------------------------------
     depth = CAM_FRONT_Z - CAM_BACK_Z
     lens_y, lens_z = back[0] + depth * math.cos(P), back[1] - depth * math.sin(P)
     origin_z = Z_TOP + LIDAR_ORIGIN_UP
@@ -526,7 +509,7 @@ def main():
     top_back = (
         back[0] + CAM_HALF_H * math.sin(P),
         back[1] + CAM_HALF_H * math.cos(P),
-    )  # camera's highest edge, in (y, z)
+    )
 
     def beam(x, y):
         return origin_z - math.hypot(x, y - LIDAR_Y) * math.tan(math.radians(7))

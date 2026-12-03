@@ -68,7 +68,6 @@ def main():
         f"front face of the window stack at z = {front:.2f}; depth to the back face {front - bb.zmin:.2f} mm"
     )
     cq.exporters.export(housing, dst)
-    # the USB-C pocket in the end cap: how far in is it open along the port axis?
     main_body = max(solids, key=lambda s: s.Volume())
     for y, z in ((0.0, -13.33),):
         open_x = [

@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mount_study as ms  # noqa: E402
 from hexmodel import Model  # noqa: E402
 
-SPARE = 0.05  # required spare minimum depth with a 6 cm rock under the foothold (m)
+SPARE = 0.05
 HEIGHTS = [round(h, 2) for h in np.arange(0.16, 0.301, 0.02)]
 DEPTH_CAMERAS = {
     "Orbbec Gemini 336": dict(
@@ -43,14 +43,12 @@ DEPTH_CAMERAS = {
         h=87, v=58, minz=0.35, base=0.095, projector=True, sealed="none", grams=116
     ),
 }
-# Two ordinary cameras as a stereo pair. Matching searches 20 % of the image width, so the closest measurable depth is
-# 2.5 x baseline / tan(HFOV / 2). Noise uses a 960 px wide rectified image and 0.25 px matching error.
 STEREO_HFOV = (90, 100, 110, 120, 130, 140)
 STEREO_BASE = (0.03, 0.04, 0.05, 0.06, 0.08, 0.10)
 SEARCH_SHARE, WIDTH_PX, MATCH_PX = 0.20, 960, 0.25
 
 
-def vfov(h):  # 16:10 imager behind a rectified view
+def vfov(h):
     return min(float(np.degrees(2 * np.arctan(np.tan(np.radians(h / 2)) * 0.625))), 100.0)
 
 

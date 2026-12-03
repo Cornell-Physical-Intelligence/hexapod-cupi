@@ -14,19 +14,28 @@ import subprocess
 import sys
 import time
 
+import cadquery as cq
 import numpy as np
+from OCP.BRep import BRep_Builder
+from OCP.BRepMesh import BRepMesh_IncrementalMesh
+from OCP.BRepTools import BRepTools
+from OCP.gp import gp_Trsf
+from OCP.IFSelect import IFSelect_RetDone
+from OCP.STEPCAFControl import STEPCAFControl_Reader
+from OCP.StlAPI import StlAPI_Writer
+from OCP.TCollection import TCollection_AsciiString, TCollection_ExtendedString
+from OCP.TDF import TDF_Label, TDF_Tool
+from OCP.TDocStd import TDocStd_Document
+from OCP.TopLoc import TopLoc_Location
+from OCP.TopoDS import TopoDS_Compound, TopoDS_Shape
+from OCP.XCAFDoc import XCAFDoc_DocumentTool
 
 KIT = "JETSON ORIN NANO SUPER DEV KIT"
-STALL = 8.0  # seconds without progress before a solid is given up on
+STALL = 8.0
 DEFLECTION, ANGLE = 0.06, 0.45
 
 
 def load_brep(path):
-    import cadquery as cq
-    from OCP.BRep import BRep_Builder
-    from OCP.BRepTools import BRepTools
-    from OCP.TopoDS import TopoDS_Shape
-
     s = TopoDS_Shape()
     BRepTools.Read_s(s, path, BRep_Builder())
     return cq.Shape.cast(s)
@@ -34,9 +43,6 @@ def load_brep(path):
 
 def worker(brep, tmp, start):
     """Mesh the solids of one group, one file each, noting progress before every solid."""
-    from OCP.BRepMesh import BRepMesh_IncrementalMesh
-    from OCP.StlAPI import StlAPI_Writer
-
     solids = load_brep(brep).Solids()
     for k in range(start, len(solids)):
         open(os.path.join(tmp, "progress"), "w").write(str(k))
@@ -138,18 +144,6 @@ def main():
     if sys.argv[1] == "--mesh":
         return worker(sys.argv[2], sys.argv[3], int(sys.argv[4]))
     step, inventory, out = sys.argv[1:4]
-    from OCP.BRep import BRep_Builder
-    from OCP.BRepTools import BRepTools
-    from OCP.gp import gp_Trsf
-    from OCP.IFSelect import IFSelect_RetDone
-    from OCP.STEPCAFControl import STEPCAFControl_Reader
-    from OCP.TCollection import TCollection_AsciiString, TCollection_ExtendedString
-    from OCP.TDF import TDF_Label, TDF_Tool
-    from OCP.TDocStd import TDocStd_Document
-    from OCP.TopLoc import TopLoc_Location
-    from OCP.TopoDS import TopoDS_Compound
-    from OCP.XCAFDoc import XCAFDoc_DocumentTool
-
     os.makedirs(os.path.join(out, "brep"), exist_ok=True)
     parts = [i for i in json.load(open(inventory))["instances"] if any(KIT in p for p in i["path"])]
     t0 = time.time()
