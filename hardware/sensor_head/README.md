@@ -165,11 +165,13 @@ screws. `../urdf_update/out/hexapod_mkii_step_20261122_with_sensor_head.urdf` is
 - `extract_parts.py`, `extract_jetson.py`, `robot_parts.py`: exact robot parts, and the real Jetson, from the MKII STEP.
 - `low_profile_study.py`: the camera comparison above. `check_head.py`: views, clearances and overlaps.
 - `export_scene.py`, `render_head.py`: mesh export and Blender render.
-- `vendor_cad/`: Livox Mid-360 and Orbbec Gemini 336 STEP files from the manufacturers. `robot_cad/`: parts taken from the robot's STEP.
-- `out/sensor_head_assembly.step`: plate, sensors, screws and cables in the body frame.
+- `vendor_cad/` holds the downloaded Livox Mid-360 and Orbbec Gemini 336 STEP files. `extract_jetson.py` rebuilds
+  `robot_cad/jetson/` from the team's robot STEP.
+- `build_all.py` writes `out/sensor_head_assembly.step` locally with the plate, sensors, screws and cables in the body frame.
 - `out/sensor_head.json`, `out/check_head.json`, `out/cables.json`, `out/low_profile_study.json`: the numbers quoted here.
 
 ```bash
+python fetch_vendor_cad.py
 python prepare_camera.py vendor_cad/orbbec_gemini-336_asm_v2.0.stp vendor_cad/orbbec_gemini-336_housing.step
 python extract_parts.py "HEXAPOD MKII ASSY.step" <inventory.json> robot_cad
 python extract_jetson.py "HEXAPOD MKII ASSY.step" <inventory.json> robot_cad/jetson
