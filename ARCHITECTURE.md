@@ -190,11 +190,11 @@ drives the 18 motors over CAN and returns θ and θ̇.
 
 The program lead decides the content of the first four files. Contributors edit
 `site/project.json` for progress, and a step becomes done only with a named
-acceptance. To change a decision, change its file. The last column names what
-reads each file; review covers a field that no check reads, such as
-`pose_source`.
+acceptance. To change a decision, change its file. The last column names the
+check that reads each file; review covers a field that no check reads, such
+as `pose_source`.
 
-| File | Decides | Read by |
+| File | Decides | Checked by |
 | --- | --- | --- |
 | [`robot/active_model.json`](robot/active_model.json) | The approved robot model and its motor corrections, with the hash of each model file. | `tools/check_pipeline_lineages.py current` binds the URDF, model and USD hashes. |
 | [`configs/walking_requirements.json`](configs/walking_requirements.json) | What the survey asks of the walking controller: the commands navigation may send, the hold times, the stop tolerance and routes, the tilt and motor torque limits, the pose source and the payload. | `contracts.command.CommandSet` builds the bank used by training, navigation and [the judge](src/locomotion/evaluation/requirements.py); native packs freeze the owner file with their source manifest. |
