@@ -1,5 +1,6 @@
 """The candidate URDF with the sensor head loads in MuJoCo, and its builder keeps meshes within MuJoCo's limit."""
 
+import hashlib
 import io
 import json
 import struct
@@ -17,9 +18,14 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "hardware/urdf_update"))
 import add_sensor_head  # noqa: E402
+import sensor_mass_properties  # noqa: E402
 
 URDF = ROOT / "hardware/urdf_update/out/hexapod_mkii_step_20261122_with_sensor_head.urdf"
 MAX_FACES = 200_000
+SENSORS = {
+    "sensor_head_mid360": ("lidar.stl", 0.265),
+    "sensor_head_gemini_336": ("camera.stl", 0.099),
+}
 
 
 def stl_faces(path):
@@ -139,7 +145,13 @@ class SensorHeadUrdfTests(unittest.TestCase):
             written = sorted((Path(tmp) / "meshes").iterdir())
             self.assertEqual(
                 [m.name for m in written],
-                sorted("sensor_head_" + p["mesh"] for p in add_sensor_head.PARTS),
+                [
+                    "sensor_head_cable_livox.stl",
+                    "sensor_head_cable_metal.stl",
+                    "sensor_head_cable_usb.stl",
+                    "sensor_head_plate.stl",
+                    "sensor_head_screws.stl",
+                ],
             )
             for mesh in written:
                 committed = out_dir / "meshes" / mesh.name
@@ -157,9 +169,178 @@ class SensorHeadUrdfTests(unittest.TestCase):
                         add_sensor_head.read_stl(str(committed)),
                     )
 
+    def test_body_inertial_and_sensor_joints_equal_main(self):
+        root = ET.parse(URDF).getroot()
+        body = root.find("link[@name='body']/inertial")
+        self.assertEqual(
+            body.find("origin").attrib,
+            {"xyz": "-6.99486367357e-05 0.00218248483651 0.0359746391407", "rpy": "0 0 0"},
+        )
+        self.assertEqual(body.find("mass").attrib, {"value": "3.13169667767"})
+        self.assertEqual(
+            body.find("inertia").attrib,
+            {
+                "ixx": "0.0584797043304",
+                "ixy": "-5.71219270024e-05",
+                "ixz": "-2.52230621699e-06",
+                "iyy": "0.0147230271858",
+                "iyz": "-0.00289192738685",
+                "izz": "0.0679363448398",
+            },
+        )
+        for joint, origin in (
+            ("body_to_mid360", {"xyz": "0 0.12 0.1117", "rpy": "0 0 0"}),
+            ("body_to_gemini_336", {"xyz": "0 0.2 0.0767", "rpy": "-0.436332312999 0 0"}),
+        ):
+            with self.subTest(joint=joint):
+                self.assertEqual(root.find(f"joint[@name='{joint}']/origin").attrib, origin)
+
+    def test_sensors_are_boxes_of_their_published_size(self):
+        body = ET.parse(URDF).getroot().find("link[@name='body']")
+        for name, size in (
+            ("sensor_head_mid360", [0.065, 0.065, 0.06]),
+            ("sensor_head_gemini_336", [0.09, 0.0307, 0.025]),
+        ):
+            for tag in ("visual", "collision"):
+                with self.subTest(part=name, tag=tag):
+                    geometry = body.find(f"{tag}[@name='{name}']/geometry")
+                    self.assertEqual([g.tag for g in geometry], ["box"])
+                    self.assertEqual(
+                        [float(v) for v in geometry.find("box").get("size").split()], size
+                    )
+
     def test_sensor_frames_present(self):
         links = {link.get("name") for link in ET.parse(URDF).getroot().iter("link")}
         self.assertLessEqual({"mid360", "gemini_336", "body"}, links)
+
+
+def random_head(rng):
+    return dict(
+        lens=dict(
+            y=rng.uniform(100.0, 300.0),
+            above_ground=rng.uniform(120.0, 250.0),
+            pitch_down_deg=rng.uniform(0.0, 60.0),
+        ),
+        lidar_axis_y=rng.uniform(0.0, 200.0),
+        plate_top_above_ground=rng.uniform(120.0, 200.0),
+    )
+
+
+class SensorBoxTests(unittest.TestCase):
+    def test_lidar_stands_on_the_plate_and_camera_front_is_the_lens(self):
+        rng = np.random.default_rng(336)
+        above = add_sensor_head.ORIGIN_ABOVE_GROUND_MM
+        for case in range(20):
+            head = random_head(rng)
+            boxes = add_sensor_head.sensor_boxes(head)
+            with self.subTest(case=case):
+                size, xyz, rpy = boxes["sensor_head_mid360"]
+                np.testing.assert_allclose(size, [0.065, 0.065, 0.06])
+                np.testing.assert_allclose(rpy, 0.0)
+                np.testing.assert_allclose(
+                    np.array(xyz) - [0.0, 0.0, size[2] / 2],
+                    [
+                        0.0,
+                        head["lidar_axis_y"] * 1e-3,
+                        (head["plate_top_above_ground"] - above) * 1e-3,
+                    ],
+                    atol=1e-12,
+                )
+                size, xyz, rpy = boxes["sensor_head_gemini_336"]
+                np.testing.assert_allclose(size, [0.09, 0.0307, 0.025])
+                roll = rpy[0]
+                rot = np.array(
+                    [[1, 0, 0], [0, np.cos(roll), -np.sin(roll)], [0, np.sin(roll), np.cos(roll)]]
+                )
+                pitch = np.radians(head["lens"]["pitch_down_deg"])
+                np.testing.assert_allclose(rpy[1:], 0.0)
+                np.testing.assert_allclose(
+                    rot @ [0, 1, 0], [0, np.cos(pitch), -np.sin(pitch)], atol=1e-12
+                )
+                lens = [
+                    0.0,
+                    head["lens"]["y"] * 1e-3,
+                    (head["lens"]["above_ground"] - above) * 1e-3,
+                ]
+                np.testing.assert_allclose(xyz + rot @ [0, size[1] / 2, 0], lens, atol=1e-12)
+
+    def test_box_geometry_serializes_its_pose_and_size(self):
+        rng = np.random.default_rng(360)
+        for case in range(20):
+            box = add_sensor_head.sensor_boxes(random_head(rng))["sensor_head_gemini_336"]
+            link = ET.Element("link")
+            add_sensor_head.add_geometry(link, "collision", "part", None, box)
+            with self.subTest(case=case):
+                origin, shape = link.find("collision/origin"), link.find("collision/geometry/box")
+                for key, values in (("xyz", box[1]), ("rpy", box[2])):
+                    np.testing.assert_allclose(
+                        [float(v) for v in origin.get(key).split()], values, rtol=1e-11, atol=1e-15
+                    )
+                np.testing.assert_allclose([float(v) for v in shape.get("size").split()], box[0])
+                self.assertIsNone(link.find("collision/geometry/mesh"))
+
+    def test_mesh_geometry_keeps_its_file(self):
+        link = ET.Element("link")
+        add_sensor_head.add_geometry(link, "visual", "part", "0 0 0 1", "meshes/a.stl")
+        self.assertEqual(link.find("visual/geometry/mesh").get("filename"), "meshes/a.stl")
+        self.assertIsNone(link.find("visual/geometry/box"))
+
+
+class SensorMassPropertiesTests(unittest.TestCase):
+    def write_head(self, tmp, rng, lidar_offset_mm, camera_offset_mm=0.0):
+        (tmp / "render_meshes").mkdir(parents=True)
+        meshes = {}
+        for name in ("lidar.stl", "camera.stl"):
+            meshes[name] = random_mesh(rng, 8)
+            add_sensor_head.write_stl(str(tmp / "render_meshes" / name), meshes[name])
+        read = {n: add_sensor_head.read_stl(str(tmp / "render_meshes" / n)) for n in meshes}
+        above = add_sensor_head.ORIGIN_ABOVE_GROUND_MM
+        head = dict(
+            heights_above_ground=dict(
+                lidar_top=float(read["lidar.stl"][:, :, 2].max()) + above + lidar_offset_mm,
+                camera_top=float(read["camera.stl"][:, :, 2].max()) + above + camera_offset_mm,
+            )
+        )
+        (tmp / "sensor_head.json").write_text(json.dumps(head))
+        return read
+
+    def run_main(self, tmp):
+        argv = ["sensor_mass_properties.py", str(tmp)]
+        with patch.object(sys, "argv", argv):
+            sensor_mass_properties.main()
+
+    def test_main_records_each_sensor_from_its_mesh(self):
+        for seed in range(4):
+            with tempfile.TemporaryDirectory() as tmp:
+                tmp = Path(tmp)
+                read = self.write_head(tmp, np.random.default_rng(seed), 0.0)
+                self.run_main(tmp)
+                record = json.loads((tmp / "sensor_mass_properties.json").read_text())
+                self.assertEqual(
+                    record["sensor_head_json_sha256"],
+                    hashlib.sha256((tmp / "sensor_head.json").read_bytes()).hexdigest(),
+                )
+                self.assertEqual(sorted(record["parts"]), sorted(SENSORS))
+                for name, (mesh, kg) in SENSORS.items():
+                    mass, com, inertia = solid_properties(read[mesh] * 1e-3, kg)
+                    got = record["parts"][name]
+                    with self.subTest(seed=seed, part=name):
+                        self.assertAlmostEqual(got["mass_kg"], mass, places=12)
+                        np.testing.assert_allclose(got["centre_of_mass_m"], com, atol=1e-12)
+                        np.testing.assert_allclose(
+                            got["inertia_kg_m2"], inertia, rtol=1e-7, atol=1e-15
+                        )
+
+    def test_main_keeps_the_previous_record_when_a_mesh_misses_the_design(self):
+        for seed, offset in ((5, (0.2, 0.0)), (6, (-3.0, 0.0)), (7, (0.0, 0.2)), (8, (0.0, -3.0))):
+            with tempfile.TemporaryDirectory() as tmp:
+                tmp = Path(tmp)
+                self.write_head(tmp, np.random.default_rng(seed), *offset)
+                (tmp / "sensor_mass_properties.json").write_text("previous")
+                with self.subTest(offset=offset):
+                    with self.assertRaises(ValueError):
+                        self.run_main(tmp)
+                    self.assertEqual((tmp / "sensor_mass_properties.json").read_text(), "previous")
 
 
 class FaceLimitTests(unittest.TestCase):
@@ -290,12 +471,16 @@ class GeneratedMeshTests(unittest.TestCase):
                     lidar_top=float(full["lidar.stl"][:, :, 2].max()) + above,
                     camera_top=float(full["camera.stl"][:, :, 2].max()) + above,
                 ),
+                plate_top_above_ground=162.5,
                 plate_mass_g=solid_properties(full[plate["mesh"]] * 1e-3, density=plate["density"])[
                     0
                 ]
                 * 1e3,
             )
             (tmp / "head/sensor_head.json").write_text(json.dumps(head))
+            (tmp / "head/sensor_mass_properties.json").write_text(
+                json.dumps(sensor_mass_properties.record(str(tmp / "head")))
+            )
             (tmp / "candidate.urdf").write_text(
                 '<robot name="candidate"><link name="body"><inertial>'
                 '<origin xyz="0 0 0" rpy="0 0 0"/><mass value="5"/>'
@@ -348,6 +533,14 @@ class GeneratedMeshTests(unittest.TestCase):
                 rtol=1e-9,
                 atol=1e-15,
             )
+            moved = dict(head, lidar_axis_y=head["lidar_axis_y"] + 1.0)
+            (tmp / "head/sensor_head.json").write_text(json.dumps(moved))
+            with (
+                patch.object(sys, "argv", argv),
+                redirect_stdout(io.StringIO()),
+                self.assertRaises(ValueError),
+            ):
+                add_sensor_head.main()
 
 
 if __name__ == "__main__":

@@ -2,10 +2,10 @@
 
 Usage: python add_sensor_head.py <candidate.urdf> <sensor_head/out> <output.urdf>
 
-The parts join the body link with their CAD meshes and mass, so the 19 links with mass and the
-18 moving joints stay as they are. Two massless links on fixed joints, mid360 and gemini_336,
-mark the sensor frames. Mass and inertia come from the full meshes. Their copies beside the output
-stay within MAX_FACES, vertex-clustered when larger. A JSON record is written.
+The parts join the body link with their mass; fixed joints carry the frames mid360 and gemini_336.
+The plate, screws and cables carry their meshes, kept within MAX_FACES. The lidar and the camera
+are boxes of their published size, with mass properties from sensor_mass_properties.json, so the
+build needs no manufacturer mesh. A JSON record is written.
 """
 
 from __future__ import annotations
@@ -39,6 +39,7 @@ PARTS = (
         collision=True,
         rgba="0.12 0.12 0.13 1",
         basis="Livox's 265 g, spread evenly over the CAD volume",
+        shape="box 65 x 65 x 60 mm, Livox's published Mid-360 dimensions (livoxtech.com/mid-360/specs)",
     ),
     dict(
         name="sensor_head_gemini_336",
@@ -47,6 +48,8 @@ PARTS = (
         collision=True,
         rgba="0.16 0.16 0.17 1",
         basis="Orbbec's 99 g, spread evenly over the CAD volume",
+        shape="box 90 x 25 x 30.7 mm, Orbbec's published Gemini 336 dimensions "
+        "(orbbec.com/products/stereo-vision-camera/gemini-336)",
     ),
     dict(
         name="sensor_head_screws",
@@ -172,6 +175,31 @@ def sensor_frames(head: dict) -> list[dict]:
     ]
 
 
+def sensor_boxes(head: dict) -> dict[str, tuple[list[float], list[float], list[float]]]:
+    """Per sensor part: box size, centre and rpy (m, rad, body frame). The lidar stands on the plate on its
+    axis; the camera's front face is centred on the lens and looks pitch_down_deg below +Y."""
+    lens, pitch = head["lens"], math.radians(head["lens"]["pitch_down_deg"])
+    lidar_bottom = (head["plate_top_above_ground"] - ORIGIN_ABOVE_GROUND_MM) * 1e-3
+    depth = 0.0307
+    return {
+        "sensor_head_mid360": (
+            [0.065, 0.065, 0.06],
+            [0.0, head["lidar_axis_y"] * 1e-3, lidar_bottom + 0.03],
+            [0.0, 0.0, 0.0],
+        ),
+        "sensor_head_gemini_336": (
+            [0.09, depth, 0.025],
+            [
+                0.0,
+                lens["y"] * 1e-3 - depth / 2 * math.cos(pitch),
+                (lens["above_ground"] - ORIGIN_ABOVE_GROUND_MM) * 1e-3
+                + depth / 2 * math.sin(pitch),
+            ],
+            [-pitch, 0.0, 0.0],
+        ),
+    }
+
+
 def part_properties(part: dict, tri_mm: np.ndarray) -> tuple[float, np.ndarray, np.ndarray]:
     """Mass (kg), centre of mass (m) and inertia about it (kg m2) of one part, in the body frame."""
     volume, com, unit_inertia = mesh_props(tri_mm * 1e-3)
@@ -206,23 +234,33 @@ def write_inertial(link: ET.Element, mass: float, com: np.ndarray, tensor: np.nd
         el.find("inertia").set(key, text(tensor[r, c]))
 
 
-def add_mesh(link: ET.Element, tag: str, name: str, filename: str, rgba: str | None) -> None:
+def add_geometry(
+    link: ET.Element, tag: str, name: str, rgba: str | None, geometry: str | tuple
+) -> None:
+    """A visual or collision element: geometry is a mesh filename (mm) or a box (size, xyz, rpy) in metres."""
     el = ET.SubElement(link, tag, name=name)
-    ET.SubElement(el, "origin", xyz="0 0 0", rpy="0 0 0")
-    ET.SubElement(
-        ET.SubElement(el, "geometry"), "mesh", filename=filename, scale="0.001 0.001 0.001"
-    )
+    if isinstance(geometry, str):
+        ET.SubElement(el, "origin", xyz="0 0 0", rpy="0 0 0")
+        ET.SubElement(
+            ET.SubElement(el, "geometry"), "mesh", filename=geometry, scale="0.001 0.001 0.001"
+        )
+    else:
+        size, xyz, rpy = geometry
+        ET.SubElement(
+            el,
+            "origin",
+            xyz=" ".join(f"{v:.12g}" for v in xyz),
+            rpy=" ".join(f"{v:.12g}" for v in rpy),
+        )
+        ET.SubElement(
+            ET.SubElement(el, "geometry"), "box", size=" ".join(f"{v:.12g}" for v in size)
+        )
     if rgba:
         ET.SubElement(ET.SubElement(el, "material", name=name), "color", rgba=rgba)
 
 
-def check_against_design(head: dict, meshes: dict[str, np.ndarray], plate_mass: float) -> None:
-    """Stop if the meshes are not the ones sensor_head.json describes."""
-    tops = head["heights_above_ground"]
-    for mesh, key in (("lidar.stl", "lidar_top"), ("camera.stl", "camera_top")):
-        top = meshes[mesh][:, :, 2].max() + ORIGIN_ABOVE_GROUND_MM
-        if abs(top - tops[key]) > 0.1:
-            raise ValueError(f"{mesh} top is {top:.2f} mm above ground, design says {tops[key]}")
+def check_against_design(head: dict, plate_mass: float) -> None:
+    """Stop if the plate mesh is not the one sensor_head.json describes."""
     if abs(plate_mass * 1e3 - head["plate_mass_g"]) > 0.5:
         raise ValueError(f"plate is {plate_mass * 1e3:.1f} g, design says {head['plate_mass_g']}")
 
@@ -231,33 +269,53 @@ def main() -> None:
     source, head_dir, target = sys.argv[1:4]
     name = os.path.splitext(os.path.basename(target))[0]
     mesh_dir = os.path.join(os.path.dirname(os.path.abspath(target)), "meshes")
-    head = json.load(open(os.path.join(head_dir, "sensor_head.json")))
+    head_raw = open(os.path.join(head_dir, "sensor_head.json"), "rb").read()
+    head = json.loads(head_raw)
     tree = ET.parse(source, parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True)))
     root = tree.getroot()
     body = root.find("link[@name='body']")
     mass_before = sum(float(m.get("value")) for m in root.iter("mass"))
     body_before = read_inertial(body)
 
-    meshes = {
-        p["mesh"]: read_stl(os.path.join(head_dir, "render_meshes", p["mesh"])) for p in PARTS
-    }
+    sensors = json.load(open(os.path.join(head_dir, "sensor_mass_properties.json")))
+    if sensors["sensor_head_json_sha256"] != hashlib.sha256(head_raw).hexdigest():
+        raise ValueError(
+            "sensor_mass_properties.json belongs to another sensor_head.json; run sensor_mass_properties.py"
+        )
+    boxes = sensor_boxes(head)
     items, record = [body_before], []
     for part in PARTS:
-        mass, com, inertia = part_properties(part, meshes[part["mesh"]])
+        if "shape" in part:
+            props = sensors["parts"][part["name"]]
+            mass, com = props["mass_kg"], np.array(props["centre_of_mass_m"])
+            items.append((mass, com, np.array(props["inertia_kg_m2"])))
+            add_geometry(body, "visual", part["name"], part["rgba"], boxes[part["name"]])
+            add_geometry(body, "collision", part["name"], None, boxes[part["name"]])
+            record.append(
+                dict(
+                    name=part["name"],
+                    shape=part["shape"],
+                    mass_kg=round(mass, 6),
+                    centre_of_mass_m=[round(float(v), 5) for v in com],
+                    collision=part["collision"],
+                    mass_basis=part["basis"] + "; recorded in sensor_mass_properties.json",
+                )
+            )
+            continue
+        tri = read_stl(os.path.join(head_dir, "render_meshes", part["mesh"]))
+        mass, com, inertia = part_properties(part, tri)
         items.append((mass, com, inertia))
         filename = "sensor_head_" + part["mesh"]
-        if len(meshes[part["mesh"]]) <= MAX_FACES:
+        if len(tri) <= MAX_FACES:
             shutil.copyfile(
                 os.path.join(head_dir, "render_meshes", part["mesh"]),
                 os.path.join(mesh_dir, filename),
             )
         else:
-            write_stl(
-                os.path.join(mesh_dir, filename), limit_faces(meshes[part["mesh"]], MAX_FACES)
-            )
-        add_mesh(body, "visual", part["name"], "meshes/" + filename, part["rgba"])
+            write_stl(os.path.join(mesh_dir, filename), limit_faces(tri, MAX_FACES))
+        add_geometry(body, "visual", part["name"], part["rgba"], "meshes/" + filename)
         if part["collision"]:
-            add_mesh(body, "collision", part["name"], "meshes/" + filename, None)
+            add_geometry(body, "collision", part["name"], None, "meshes/" + filename)
         record.append(
             dict(
                 name=part["name"],
@@ -268,7 +326,7 @@ def main() -> None:
                 mass_basis=part["basis"],
             )
         )
-    check_against_design(head, meshes, record[0]["mass_kg"])
+    check_against_design(head, record[0]["mass_kg"])
 
     mass, com, inertia = aggregate(items)
     eig = np.linalg.eigvalsh(inertia)
