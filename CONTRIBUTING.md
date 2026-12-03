@@ -76,13 +76,7 @@ that the PR reviewer checks the rule.
    that fails on the mistake: a Ruff rule, a test or a `tools/` check. When no
    check can encode the lesson, declare the reason in the PR. An agent with the
    pstack plugin runs `/pstack:correct` for this step. Checked by: review.
-6. Verification: code that promises ordering, retry or state behavior needs a
-   TLA+ spec at `<feature>/spec/<name>.tla` with `<name>.cfg`. A mathematical
-   claim that holds for every size needs a Lean proof. Each other added or
-   changed function needs a generated-input test. Each check fails once on a
-   planted bug before you keep it. Checked by: review and the commands that the
-   PR lists; CI has no TLA+ or Lean runner today.
-7. Tests: a test asserts what a caller can observe. It fails when that behavior
+6. Tests: a test asserts what a caller can observe. It fails when that behavior
    breaks and passes when only internals change. Deleting or weakening a test
    needs the program lead's approval. Checked by: review.
 
