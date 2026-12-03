@@ -104,8 +104,8 @@
     "smallest_obstacle_check": "floor test: place 2, 5 and 10 cm blocks, record the laser scanner at its mounting height, and count the blocks that the height map shows",
     "onboard": {
       "computer": "Jetson Orin Nano 8 GB",
-      "camera": "a light 2-megapixel camera; model open",
-      "tilt_sensor": "The walking controller uses a separate chip with an accelerometer. The gyroscope and part number are unconfirmed. The Mid-360's built-in IMU stays off for now. Lidar-inertial odometry requires that IMU to be on."
+      "camera": "a stereo camera; model open (program lead, 2 December 2026)",
+      "tilt_sensor": "The walking controller and lidar-inertial odometry both read the IMU inside the Mid-360 (ICM40609, accelerometer and gyroscope), with its data stream switched on. The robot carries no second IMU chip; a chip on the body is the fallback if the measured delay or mount vibration breaks walking (program lead, 2 December 2026)."
     }
   },
   "sources": {
