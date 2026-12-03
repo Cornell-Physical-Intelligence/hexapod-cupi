@@ -49,6 +49,41 @@ pinned source. The retired 96-case scorer stays archived in
 changes their source hashes and requires fresh standing admission and checkpoint
 compatibility evidence before those files can run an admitted checkpoint.
 
+## Code rules
+
+These rules apply to human and agent contributors. They cover the lines that a
+change adds or edits; they do not ask for a sweep of old code. "Review" means
+that the PR reviewer checks the rule.
+
+1. Comments: write only a docstring that states a public contract, a lint
+   suppression where the suppressed rule is wrong for that line, another tool
+   directive, a license line, an issue or RFC link for a limit the code cannot
+   express, `constraint: <outside rule>` or
+   `shortcut: <limit>, <upgrade trigger>`. A file header has at most 10 lines.
+   Do not narrate the code. Checked by: review.
+2. Prose files: create no `.md`, `.mdx`, notes or plan file, and edit no
+   `AGENTS.md`, `CLAUDE.md`, `.claude/` or `.agents/` file, unless the program
+   lead approves that path by name. Put plans and notes in the PR description
+   or the issue. Checked by: review.
+3. Imports: import at module top and create no import cycle. A function-level
+   import is only for a slow or optional dependency and carries `constraint:`.
+   Checked by: Ruff `E402` and `I` for top-level order; review for the rest.
+4. Layout: a feature folder holds its source, its tests and one entry module
+   that outside code imports through. An API has one way per task, no required
+   call order and no flags that must agree. Checked by: review.
+5. Corrections: after a correction from the lead or a reviewer, fix the case
+   and report the correction and its outcome in the PR. Add or change a check
+   that fails on the mistake: a Ruff rule, a test or a `tools/` check. When no
+   check can encode the lesson, declare the reason in the PR. An agent with the
+   pstack plugin runs `/pstack:correct` for this step. Checked by: review.
+6. Tests: a test asserts what a caller can observe. It fails when that behavior
+   breaks and passes when only internals change. Deleting or weakening a test
+   needs the program lead's approval. Checked by: review.
+
+Rule 1 does not apply to published evidence, frozen test fixtures, the retained
+experiment or frozen evidence bytes in a research record under `records/`.
+Rule 2 applies to records: a record holds at most one README, by lead approval.
+
 ## Results and publication
 
 Keep secrets and full run payloads outside the checkout. You commit an admitted
