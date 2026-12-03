@@ -139,7 +139,7 @@ loop two vectors at 50 Hz, in the order forward, left, up:
 - Rotation rate in rad/s.
 - Gravity direction, a unit vector. It is (0, 0, −1) on a level body.
 
-In the URDF's body axes, the code takes forward as −Y, left as +X and up as +Z. See [Open](#open) for the front of the robot.
+In the URDF's body axes, forward is +Y, the sensor end, left is −X and up is +Z (decided 2026-12-03; `contracts.frames`). `c48_long` runs in its legacy frame, forward −Y. See [Open](#open) for the front of the robot.
 
 The program converts acceleration to m/s², rotates each reading from the
 lidar's axes to the body's, and filters the gyroscope and the accelerometer
@@ -177,7 +177,7 @@ drives the 18 motors over CAN and returns θ and θ̇.
 
 ## Open
 
-- Front of the robot. The sensor head faces +Y. The code and `c48_long` take −Y as forward.
+- Front of the robot. The front is the sensor end, body +Y (decided 2026-12-03). `c48_long` runs in its legacy frame, forward −Y. The remap adapter for it is in review, and it has no judgement in the robot-front frame yet.
 - Approval of the battery and of the mass with the sensor head. The approved model in `robot/active_model.json` is unchanged.
 - Content of the scan progress.
 - Outputs of object detection and of road segmentation.
