@@ -25,12 +25,13 @@ IMPORT_BOUNDARIES = {
     "navigation": {"contracts"},
     "mission": {"contracts"},
     "locomotion.robots": set(),
-    "locomotion.omniwalk": {"contracts", "locomotion.robots"},
+    "locomotion.omniwalk": {"contracts", "locomotion.robots", "locomotion.terrain"},
     "locomotion.evaluation": {
         "contracts",
         "navigation",
         "locomotion.omniwalk",
         "locomotion.robots",
+        "locomotion.terrain",
     },
     "locomotion.spark": {"contracts", "locomotion.omniwalk", "locomotion.robots"},
     "locomotion.rl": set(),
@@ -57,7 +58,12 @@ IMPORT_BOUNDARIES = {
         "locomotion.rl",
         "locomotion.robots",
         "locomotion.spark",
+        "locomotion.terrain",
     },
+    # Numpy-only height maps shared by the surrogate floor, the native terrain and the footfall inputs.
+    "locomotion.terrain": set(),
+    # The leg-stand fit drives the surrogate's one-leg model.
+    "locomotion.sysid": {"locomotion.surrogate"},
 }
 
 
