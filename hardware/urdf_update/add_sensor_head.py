@@ -4,7 +4,8 @@ Usage: python add_sensor_head.py <candidate.urdf> <sensor_head/out> <output.urdf
 
 The parts join the body link with their CAD meshes and mass, so the 19 links with mass and the
 18 moving joints stay as they are. Two massless links on fixed joints, mid360 and gemini_336,
-mark the sensor frames. The meshes are copied beside the output and a JSON record is written.
+mark the sensor frames. Mass and inertia come from the full meshes. Their copies beside the output
+stay within MAX_FACES, vertex-clustered when larger. A JSON record is written.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ import numpy as np
 from mass_props import aggregate, mesh_props
 
 ORIGIN_ABOVE_GROUND_MM = 97.8
+MAX_FACES = 200_000  # constraint: MuJoCo's STL decoder rejects a mesh with more faces
 PARTS = (
     dict(
         name="sensor_head_plate",
@@ -88,6 +90,62 @@ def read_stl(path: str) -> np.ndarray:
         n = int(np.frombuffer(f.read(4), "<u4")[0])
         rec = np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")])
         return np.frombuffer(f.read(n * rec.itemsize), rec, count=n)["v"].astype(np.float64)
+
+
+def cluster_vertices(tri: np.ndarray, cell: float) -> np.ndarray:
+    """Merge the vertices in each grid cell of the given size; drop the faces that collapse or repeat."""
+    pts = tri.reshape(-1, 3)
+    keys = np.floor((pts - pts.min(axis=0)) / cell).astype(np.int64)
+    _, inverse = np.unique(keys, axis=0, return_inverse=True)
+    inverse = inverse.reshape(-1)
+    count = np.bincount(inverse).astype(np.float64)
+    centre = np.stack([np.bincount(inverse, pts[:, k]) for k in range(3)], axis=1) / count[:, None]
+    faces = inverse.reshape(-1, 3)
+    faces = faces[
+        (faces[:, 0] != faces[:, 1]) & (faces[:, 1] != faces[:, 2]) & (faces[:, 0] != faces[:, 2])
+    ]
+    _, first = np.unique(np.sort(faces, axis=1), axis=0, return_index=True)
+    return centre[faces[np.sort(first)]]
+
+
+def limit_faces(tri: np.ndarray, limit: int) -> np.ndarray:
+    """The mesh unchanged if it fits the limit, else vertex-clustered on the finest grid that fits."""
+    if len(tri) <= limit:
+        return tri
+    area = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1).sum()
+    cell = 0.5 * float(np.sqrt(area / limit))
+    best = cluster_vertices(tri, cell)
+    if len(best) <= limit:
+        coarse, fine = cell, cell / 1.5
+        for _ in range(40):
+            if len(out := cluster_vertices(tri, fine)) > limit:
+                break
+            coarse, fine, best = fine, fine / 1.5, out
+        else:
+            return best
+    else:
+        fine, coarse = cell, cell * 1.5
+        while len(best := cluster_vertices(tri, coarse)) > limit:
+            fine, coarse = coarse, coarse * 1.5
+    for _ in range(8):
+        middle = 0.5 * (fine + coarse)
+        if len(out := cluster_vertices(tri, middle)) <= limit:
+            coarse, best = middle, out
+        else:
+            fine = middle
+    return best
+
+
+def write_stl(path: str, tri: np.ndarray) -> None:
+    normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    length = np.linalg.norm(normal, axis=1, keepdims=True)
+    normal = np.divide(normal, length, out=np.zeros_like(normal), where=length > 0)
+    rec = np.zeros(len(tri), np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]))
+    rec["n"], rec["v"] = normal, tri
+    with open(path, "wb") as f:
+        f.write(b"add_sensor_head.py: vertex-clustered copy".ljust(80, b" "))
+        f.write(np.uint32(len(tri)).tobytes())
+        f.write(rec.tobytes())
 
 
 def sensor_frames(head: dict) -> list[dict]:
@@ -188,9 +246,15 @@ def main() -> None:
         mass, com, inertia = part_properties(part, meshes[part["mesh"]])
         items.append((mass, com, inertia))
         filename = "sensor_head_" + part["mesh"]
-        shutil.copyfile(
-            os.path.join(head_dir, "render_meshes", part["mesh"]), os.path.join(mesh_dir, filename)
-        )
+        if len(meshes[part["mesh"]]) <= MAX_FACES:
+            shutil.copyfile(
+                os.path.join(head_dir, "render_meshes", part["mesh"]),
+                os.path.join(mesh_dir, filename),
+            )
+        else:
+            write_stl(
+                os.path.join(mesh_dir, filename), limit_faces(meshes[part["mesh"]], MAX_FACES)
+            )
         add_mesh(body, "visual", part["name"], "meshes/" + filename, part["rgba"])
         if part["collision"]:
             add_mesh(body, "collision", part["name"], "meshes/" + filename, None)
