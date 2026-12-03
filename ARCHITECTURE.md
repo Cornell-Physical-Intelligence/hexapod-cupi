@@ -52,20 +52,21 @@ flowchart LR
 
 ## Hardware
 
-Positions are in the body frame, from the body's centre. Each row marked
-PR #116 comes from the open sensor head PR, which is not approved yet.
+Positions are in the body frame, from the body's centre. The sensor head
+came in PR #116. The program lead approved the lidar and camera positions on
+2026-12-03. The rows marked "not approved" are not approved yet.
 
 | Part | Specification |
 | --- | --- |
 | Motors | 18 RS05, one for each joint. CAN at 1 Mbit/s. Each motor senses angle, current or torque, temperature and voltage. |
-| Sensor head (PR #116) | One aluminium plate, 144 g, that carries the lidar and the camera at the +Y end, over the Jetson. |
-| Lidar | Livox Mid-360. Roll and pitch on the body are 0. PR #116: centred, 120 mm toward +Y, optical centre 209.5 mm above the ground, connector toward the body's centre. Livox splitter cable to the Jetson's Ethernet jack, 100BASE-TX. 9 to 27 V, 6.5 W average. |
+| Sensor head | One aluminium plate, 144 g, that carries the lidar and the camera at the +Y end, over the Jetson. |
+| Lidar | Livox Mid-360. Roll and pitch on the body are 0. Approved position (2026-12-03): centred, 120 mm toward +Y, optical centre 209.5 mm above the ground, no tilt, connector toward the body's centre. Livox splitter cable to the Jetson's Ethernet jack, 100BASE-TX. 9 to 27 V, 6.5 W average. |
 | IMU | ICM40609, inside the lidar. It is the robot's one IMU. |
-| Camera | Stereo. PR #116: Orbbec Gemini 336, lens centred, 200 mm toward +Y, 174.5 mm above the ground, pitched 25 degrees down. Depth view 90 × 65 degrees, from 0.10 m. USB to the Jetson. |
+| Camera | Stereo, Orbbec Gemini 336 (`configs/walking_requirements.json`). Approved position (2026-12-03): lens centred, 200 mm toward +Y, 174.5 mm above the ground, pitched 25 degrees down. Depth view 90 × 65 degrees, from 0.10 m. USB to the Jetson. |
 | GPS | No RTK. Position error up to 3 m. |
 | Computer | Jetson Orin Nano 8 GB, inside the body at the +Y end. |
-| Battery (PR #116) | 13S 2 Ah LiPo pack, 48.1 V, 636 g, inside the body at the −Y end. |
-| Mass (PR #116) | 8.74 kg with the sensor head and cables. The approved model has 7.47 kg. |
+| Battery (not approved) | 13S 2 Ah LiPo pack, 48.1 V, 636 g, inside the body at the −Y end. |
+| Mass (not approved) | 8.74 kg with the sensor head and cables. The approved model has 7.47 kg. |
 
 ## Perception
 
@@ -169,15 +170,15 @@ drives the 18 motors over CAN and returns θ and θ̇.
 | IMU conditioning | The program, the lidar's yaw on the body, and the measured delay and noise. `c48_long` trained with neither. |
 | Live pose | FAST-LIO runs on recorded data alone (`ros2_ws/`, open PRs #112 and #113). Also a time stamp on the pose and the step from GPS to the map frame. |
 | Waypoint yaw | Yaw in the route search's output and in the route follower's input. |
-| Sensor mounts | PR #116 holds the sensor head's design and a candidate URDF of 8.11 kg. The candidate has no lidar or camera link and no sensor head mass. `hardware/sensor_head/out/sensor_head.json` in that PR holds the positions. |
+| Sensor mounts | `hardware/urdf_update/out/hexapod_mkii_step_20261122_with_sensor_head.urdf` carries the sensor head (641.6 g; 8.748 kg in total) with the links `mid360` and `gemini_336`. The plate and the side panel are not made or fitted, and the approved model in `robot/active_model.json` has no sensor head. |
 | Power | Converters from the battery to the lidar and the Jetson, and a switch. |
 | Timing | A measured budget on the Jetson for the lidar driver, FAST-LIO, the walking loop and the motor loop. |
 | Controller | In simulation `c48_long` drifts 0.298 m in a 20 s walk (limit 0.10 m) and tilts 1.81 degrees at rest (limit 1.7 degrees). It trained on the 7.47 kg model and is untested with delay, payload and sensor noise. The leg stand numbers are pending. |
 
 ## Open
 
-- Front of the robot. The sensor head of PR #116 faces +Y. The code and `c48_long` take −Y as forward.
-- Approval of the Gemini 336 and of the sensor head in PR #116.
+- Front of the robot. The sensor head faces +Y. The code and `c48_long` take −Y as forward.
+- Approval of the battery and of the mass with the sensor head. The approved model in `robot/active_model.json` is unchanged.
 - Content of the scan progress.
 - Outputs of object detection and of road segmentation.
 - Source and format of the elevation map.
