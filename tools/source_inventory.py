@@ -102,6 +102,11 @@ def check(root=ROOT):
         for p in (root / directory).rglob("*.py")
         if "__pycache__" not in p.parts and "tests" not in p.parts
     }
+    actual.update(
+        str(path.relative_to(root))
+        for path in root.glob("hardware/sensor_head/fetch_vendor_cad.py")
+        if path.is_file()
+    )
     if actual != set(paths):
         raise ValueError(
             f"Source inventory differs: unowned={sorted(actual - set(paths))}; missing={sorted(set(paths) - actual)}"

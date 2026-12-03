@@ -118,6 +118,7 @@ uv run python -m unittest discover -s src/locomotion/tests
 uv run python -m unittest discover -s src/locomotion/amp/tests
 uv run python -m unittest discover -s src/locomotion/surrogate/tests
 uv run python -m unittest discover -s hardware/urdf_update/tests
+uv run python -m unittest discover -s hardware/sensor_head/tests
 uv run python -m unittest discover -s tests
 python3 tools/source_inventory.py check
 python3 tools/archive.py check

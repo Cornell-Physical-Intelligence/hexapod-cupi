@@ -32,6 +32,7 @@ jobs:
           uv run python -m unittest discover -s src/locomotion/amp/tests
           uv run python -m unittest discover -s src/locomotion/surrogate/tests
           uv run python -m unittest discover -s hardware/urdf_update/tests
+          uv run python -m unittest discover -s hardware/sensor_head/tests
           uv run python -m unittest discover -s tests
       - name: Verify source and canonical input identities
         run: |
