@@ -152,9 +152,9 @@ robot's centre of mass moves from 7.8 mm behind the body centre to 0.8 mm ahead 
 ## Files
 
 - `out/hexapod_mkii_step_20261122_candidate.urdf`, with `out/meshes/` (83 STL files, 16 MB)
-- `out/hexapod_mkii_step_20261122_with_sensor_head.urdf` and `.json`: the candidate with the sensor head, and the
-  record of each added part and frame. Its seven meshes are `out/meshes/sensor_head_*.stl` (81 MB), copies of
-  `../sensor_head/out/render_meshes/`, so Git stores them once
+- `out/hexapod_mkii_step_20261122_with_sensor_head.urdf` and `.json` hold the candidate with the sensor head and
+  the record of each added part and frame. The URDF uses boxes for the lidar and camera and five meshes under
+  `out/meshes/` for the other head parts. The CAD build regenerates the lidar and camera render meshes locally.
 - `out/model.json`: every part with its link, mass, density and the basis for each
 - `out/build_log.txt`: the full build report
 - `materials.json`: densities to edit

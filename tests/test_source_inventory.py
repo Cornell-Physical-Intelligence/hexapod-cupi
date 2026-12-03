@@ -2,10 +2,12 @@
 
 import importlib.util
 import json
+import random
 import subprocess
 import sys
 import tempfile
 import unittest
+from itertools import product
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,6 +54,44 @@ class SourceInventoryTests(unittest.TestCase):
             (root / "tools/example.py").unlink()
             with self.assertRaisesRegex(ValueError, "missing"):
                 inventory.check(root)
+
+    def test_sensor_head_download_command_requires_an_inventory_record(self):
+        rng = random.Random(146)
+        command = "hardware/sensor_head/fetch_vendor_cad.py"
+        states = list(product((False, True), repeat=2))
+        rng.shuffle(states)
+        with tempfile.TemporaryDirectory() as tmp:
+            for case, (present, registered) in enumerate(states * 3):
+                root = Path(tmp) / str(case)
+                root.mkdir()
+                data = self.fixture(root)
+                for name in rng.sample(range(1000), rng.randint(1, 5)):
+                    path = f"tools/generated_{name}.py"
+                    (root / path).write_text(f"value = {name}\n")
+                    data["tools"].append(
+                        dict(path=path, classification="current", owner="lead", purpose="fixture")
+                    )
+                if present:
+                    source = root / command
+                    source.parent.mkdir(parents=True)
+                    source.write_text(f"value = {rng.randrange(1000)}\n")
+                if registered:
+                    data["tools"].append(
+                        dict(
+                            path=command,
+                            classification="current",
+                            owner="lead",
+                            purpose="fetch CAD",
+                        )
+                    )
+                (root / inventory.INVENTORY).write_text(json.dumps(data))
+                with self.subTest(case=case, present=present, registered=registered):
+                    if present == registered:
+                        self.assertEqual(inventory.check(root), data["tools"])
+                    else:
+                        mismatch = "unowned" if present else "missing"
+                        with self.assertRaisesRegex(ValueError, f"{mismatch}=.*{command}"):
+                            inventory.check(root)
 
     def test_production_cannot_import_a_frozen_evidence_module(self):
         with tempfile.TemporaryDirectory() as tmp:
