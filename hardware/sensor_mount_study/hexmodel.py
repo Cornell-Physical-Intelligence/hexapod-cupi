@@ -3,6 +3,7 @@
 Body frame (from the repo's ARCHITECTURE.md): forward = -Y, left = +X, up = +Z.
 Everything returned here is in the body frame unless stated otherwise.
 """
+
 from __future__ import annotations
 
 import json
@@ -14,9 +15,13 @@ import numpy as np
 
 def rpy_matrix(r: float, p: float, y: float) -> np.ndarray:
     cr, sr, cp, sp, cy, sy = np.cos(r), np.sin(r), np.cos(p), np.sin(p), np.cos(y), np.sin(y)
-    return np.array([[cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
-                     [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
-                     [-sp, cp * sr, cp * cr]])
+    return np.array(
+        [
+            [cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+            [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+            [-sp, cp * sr, cp * cr],
+        ]
+    )
 
 
 def transform(xyz, rpy) -> np.ndarray:
@@ -57,12 +62,19 @@ def load_stl(path: str) -> np.ndarray:
 class Model:
     LEGS = ("lf", "lm", "lr", "rf", "rm", "rr")
 
-    def __init__(self, robot_dir: str | None = None, urdf_path: str | None = None, stance_path: str | None = None):
+    def __init__(
+        self,
+        robot_dir: str | None = None,
+        urdf_path: str | None = None,
+        stance_path: str | None = None,
+    ):
         """Either the approved model's folder, or any URDF with the same joints plus a stance.json."""
         if urdf_path is None:
             self.dir = robot_dir
             active = json.load(open(os.path.join(os.path.dirname(robot_dir), "active_model.json")))
-            self.urdf_path = os.path.join(os.path.dirname(os.path.dirname(robot_dir)), active["urdf"]["path"])
+            self.urdf_path = os.path.join(
+                os.path.dirname(os.path.dirname(robot_dir)), active["urdf"]["path"]
+            )
             self.stance = json.load(open(os.path.join(robot_dir, "stance.json")))
         else:
             self.dir = os.path.dirname(urdf_path)
@@ -78,19 +90,32 @@ class Model:
                 if mesh is None:
                     continue
                 scale = np.array([float(v) for v in mesh.get("scale", "1 1 1").split()])
-                items.append((os.path.normpath(os.path.join(udir, mesh.get("filename"))), _origin(vis), scale))
+                items.append(
+                    (
+                        os.path.normpath(os.path.join(udir, mesh.get("filename"))),
+                        _origin(vis),
+                        scale,
+                    )
+                )
             self.visuals[link.get("name")] = items
         self.joints = {}
         for j in root.findall("joint"):
             lim = j.find("limit")
             self.joints[j.get("name")] = dict(
-                parent=j.find("parent").get("link"), child=j.find("child").get("link"), T=_origin(j),
-                axis=[float(v) for v in j.find("axis").get("xyz").split()] if j.find("axis") is not None else [0, 0, 1],
+                parent=j.find("parent").get("link"),
+                child=j.find("child").get("link"),
+                T=_origin(j),
+                axis=[float(v) for v in j.find("axis").get("xyz").split()]
+                if j.find("axis") is not None
+                else [0, 0, 1],
                 lower=float(lim.get("lower")) if lim is not None else -np.inf,
-                upper=float(lim.get("upper")) if lim is not None else np.inf)
+                upper=float(lim.get("upper")) if lim is not None else np.inf,
+            )
         self.joint_names = list(self.stance["joint_names"])
         self.q_nominal = dict(zip(self.joint_names, self.stance["nominal_joint_position_rad"]))
-        self.toe_local = dict(zip(self.stance["toe_names"], np.array(self.stance["toe_local_points_m"])))
+        self.toe_local = dict(
+            zip(self.stance["toe_names"], np.array(self.stance["toe_local_points_m"]))
+        )
         self.root_height = float(self.stance["root_height_m"])
         self._mesh_cache: dict[str, np.ndarray] = {}
         self._sample_cache: dict[tuple[str, float], np.ndarray] = {}
@@ -102,7 +127,9 @@ class Model:
         while pending:
             for name, j in list(pending.items()):
                 if j["parent"] in T:
-                    T[j["child"]] = T[j["parent"]] @ j["T"] @ axis_rotation(j["axis"], q.get(name, 0.0))
+                    T[j["child"]] = (
+                        T[j["parent"]] @ j["T"] @ axis_rotation(j["axis"], q.get(name, 0.0))
+                    )
                     del pending[name]
         return T
 
@@ -134,7 +161,10 @@ class Model:
             step = np.linalg.solve(J.T @ J + 1e-8 * np.eye(3), J.T @ e)
             q = q + np.clip(step, -0.3, 0.3)
         res = float(np.linalg.norm(target - self.toe(leg, q)))
-        ok = all(self.joints[n]["lower"] - 1e-6 <= a <= self.joints[n]["upper"] + 1e-6 for n, a in zip(names, q))
+        ok = all(
+            self.joints[n]["lower"] - 1e-6 <= a <= self.joints[n]["upper"] + 1e-6
+            for n, a in zip(names, q)
+        )
         return q, res, ok
 
     # ---- geometry ---------------------------------------------------------
@@ -164,13 +194,17 @@ class Model:
             u, v = rng.random(len(idx)), rng.random(len(idx))
             flip = u + v > 1
             u[flip], v[flip] = 1 - u[flip], 1 - v[flip]
-            self._sample_cache[key] = (a[idx] + u[:, None] * (b[idx] - a[idx]) + v[:, None] * (c[idx] - a[idx])).astype(np.float32)
+            self._sample_cache[key] = (
+                a[idx] + u[:, None] * (b[idx] - a[idx]) + v[:, None] * (c[idx] - a[idx])
+            ).astype(np.float32)
         return self._sample_cache[key]
 
-    def posed_points(self, q: dict[str, float], spacing: float, links=None) -> dict[str, np.ndarray]:
+    def posed_points(
+        self, q: dict[str, float], spacing: float, links=None
+    ) -> dict[str, np.ndarray]:
         T = self.fk(q)
         out = {}
-        for link in (links or self.visuals):
+        for link in links or self.visuals:
             p = self.link_points(link, spacing)
-            out[link] = (p @ T[link][:3, :3].T.astype(np.float32) + T[link][:3, 3].astype(np.float32))
+            out[link] = p @ T[link][:3, :3].T.astype(np.float32) + T[link][:3, 3].astype(np.float32)
         return out

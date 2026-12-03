@@ -4,6 +4,7 @@ Usage: python render_head.py <scene dir with .ply meshes> <out dir> [samples] [w
 Environment: VIEWS=hero,detail,... picks views; FINISH=black (default) or clear picks the plate finish;
 COVER=off leaves the plastic cover out, to show the plate and the cables; HEAD=off leaves the whole sensor head out.
 """
+
 import math
 import os
 import sys
@@ -36,7 +37,9 @@ def material(name, color, metallic=0.0, roughness=0.5, coat=0.0):
 
 
 FINISH = os.environ.get("FINISH", "black")
-PLATE = {"black": ((0.022, 0.023, 0.026), 0.85, 0.42), "clear": ((0.78, 0.79, 0.81), 1.0, 0.40)}[FINISH]   # Type II anodise
+PLATE = {"black": ((0.022, 0.023, 0.026), 0.85, 0.42), "clear": ((0.78, 0.79, 0.81), 1.0, 0.40)}[
+    FINISH
+]  # Type II anodise
 
 MATS = {
     "head_plate": material("plate_" + FINISH, *PLATE),
@@ -67,26 +70,34 @@ COVER = os.environ.get("COVER", "on") != "off"
 HEAD = os.environ.get("HEAD", "on") != "off"
 for name, mat in MATS.items():
     path = os.path.join(scene_dir, name + ".ply")
-    if not os.path.exists(path) or (name == "head_cover" and not COVER) or (name.startswith("head_") and not HEAD):
+    if (
+        not os.path.exists(path)
+        or (name == "head_cover" and not COVER)
+        or (name.startswith("head_") and not HEAD)
+    ):
         continue
     before = set(bpy.data.objects)
     bpy.ops.wm.ply_import(filepath=path)
-    obj = (set(bpy.data.objects) - before).pop()          # the importer's selection is not reliable
+    obj = (set(bpy.data.objects) - before).pop()  # the importer's selection is not reliable
     obj.name = name
     me = obj.data
     me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
     try:
         me.set_sharp_from_angle(angle=math.radians(32))
-    except Exception as e:                                # older API: leave flat-shaded edges alone
+    except Exception as e:  # older API: leave flat-shaded edges alone
         print("auto smooth unavailable:", e)
     me.materials.append(mat)
 print(f"imported meshes in {time.time() - t0:.0f}s", flush=True)
+
 
 # seamless backdrop: floor that curves up behind the robot, turned to face each view
 def backdrop():
     prof = [(-8.0, 0.0), (1.4, 0.0)]
     r, n = 1.6, 24
-    prof += [(1.4 + r * math.sin(a), r - r * math.cos(a)) for a in (math.pi / 2 * i / n for i in range(1, n + 1))]
+    prof += [
+        (1.4 + r * math.sin(a), r - r * math.cos(a))
+        for a in (math.pi / 2 * i / n for i in range(1, n + 1))
+    ]
     prof.append((1.4 + r, 9.0))
     verts = [(d, side, GROUND_Z + z) for d, z in prof for side in (-12.0, 12.0)]
     faces = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(len(prof) - 1)]
@@ -151,7 +162,7 @@ except Exception:
     pass
 scene.view_settings.exposure = -0.75
 
-VIEWS = {   # name: (camera position, look-at, focal length mm, aspect)
+VIEWS = {  # name: (camera position, look-at, focal length mm, aspect)
     "hero": ((0.72, 0.95, 0.50), (0.0, 0.08, 0.015), 50, 1.6),
     "detail": ((0.42, 0.54, 0.26), (0.0, 0.135, 0.072), 58, 1.5),
     "side": ((1.05, 0.150, 0.085), (0.0, 0.150, 0.045), 100, 1.6),
@@ -166,11 +177,18 @@ for name, (loc, target, focal, aspect) in VIEWS.items():
     if only and name not in only.split(","):
         continue
     cam.location = loc
-    floor.rotation_euler = (0, 0, math.atan2(target[1] - loc[1], target[0] - loc[0]))   # the curve sits behind the robot
+    floor.rotation_euler = (
+        0,
+        0,
+        math.atan2(target[1] - loc[1], target[0] - loc[0]),
+    )  # the curve sits behind the robot
     cam.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
     cam_data.lens = focal
     scene.render.resolution_x, scene.render.resolution_y = WIDTH, int(WIDTH / aspect)
-    scene.render.filepath = os.path.join(out_dir, f"render_{name}{'' if FINISH == 'black' else '_' + FINISH}{'_robot' if not HEAD else ('' if COVER else '_open')}.png")
+    scene.render.filepath = os.path.join(
+        out_dir,
+        f"render_{name}{'' if FINISH == 'black' else '_' + FINISH}{'_robot' if not HEAD else ('' if COVER else '_open')}.png",
+    )
     t1 = time.time()
     bpy.ops.render.render(write_still=True)
     print(f"rendered {name} in {time.time() - t1:.0f}s -> {scene.render.filepath}", flush=True)

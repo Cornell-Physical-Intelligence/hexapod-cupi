@@ -6,6 +6,7 @@ then test ground cells against that buffer (occlusion), the camera frustum (both
 
 Usage: python mount_study.py <robot_dir> <out_dir> [--selftest]
 """
+
 from __future__ import annotations
 
 import json
@@ -14,42 +15,66 @@ import sys
 import time
 
 import numpy as np
-
 from hexmodel import Model
 
 # ---- candidate cameras: depth FOV (deg), min depth along the optical axis (m), stereo baseline (m), body W x H x D (m)
 CAMERAS = {
-    "Gemini 305":      dict(h=88, v=65, minz=0.07, base=0.018, grams=68, projector=False, box=(0.042, 0.042, 0.023)),
-    "RealSense D405":  dict(h=87, v=58, minz=0.07, base=0.018, grams=60, projector=False, box=(0.042, 0.042, 0.023)),
-    "Gemini 336":      dict(h=90, v=65, minz=0.10, base=0.050, grams=99, projector=True, box=(0.090, 0.025, 0.031)),
-    "Gemini 336L":     dict(h=90, v=65, minz=0.17, base=0.095, grams=135, projector=True, box=(0.124, 0.029, 0.028)),
-    "Gemini 345Lg":    dict(h=104, v=87, minz=0.19, base=0.088, grams=223, projector=True, box=(0.124, 0.029, 0.044)),
-    "RealSense D435i": dict(h=87, v=58, minz=0.195, base=0.050, grams=75, projector=True, box=(0.090, 0.025, 0.025)),
-    "RealSense D455":  dict(h=87, v=58, minz=0.35, base=0.095, grams=116, projector=True, box=(0.124, 0.026, 0.029)),
+    "Gemini 305": dict(
+        h=88, v=65, minz=0.07, base=0.018, grams=68, projector=False, box=(0.042, 0.042, 0.023)
+    ),
+    "RealSense D405": dict(
+        h=87, v=58, minz=0.07, base=0.018, grams=60, projector=False, box=(0.042, 0.042, 0.023)
+    ),
+    "Gemini 336": dict(
+        h=90, v=65, minz=0.10, base=0.050, grams=99, projector=True, box=(0.090, 0.025, 0.031)
+    ),
+    "Gemini 336L": dict(
+        h=90, v=65, minz=0.17, base=0.095, grams=135, projector=True, box=(0.124, 0.029, 0.028)
+    ),
+    "Gemini 345Lg": dict(
+        h=104, v=87, minz=0.19, base=0.088, grams=223, projector=True, box=(0.124, 0.029, 0.044)
+    ),
+    "RealSense D435i": dict(
+        h=87, v=58, minz=0.195, base=0.050, grams=75, projector=True, box=(0.090, 0.025, 0.025)
+    ),
+    "RealSense D455": dict(
+        h=87, v=58, minz=0.35, base=0.095, grams=116, projector=True, box=(0.124, 0.026, 0.029)
+    ),
 }
-NOSE_FWD, BOOM_FWD = 0.245, 0.305   # the front face of the body is 0.225 m ahead of the body origin
+NOSE_FWD, BOOM_FWD = 0.245, 0.305  # the front face of the body is 0.225 m ahead of the body origin
 HEIGHTS = [round(h, 2) for h in np.arange(0.14, 0.321, 0.02)]
-PITCHES = list(range(15, 91, 5))    # degrees below horizontal
-PAIR_OFFSET = 0.035                 # lateral offset of each camera in a two-camera rig (m)
-RIGS = [dict(name="single, nose", cams=[(0.0, NOSE_FWD, 0)], heights=HEIGHTS),
-        dict(name="single, boom +6 cm", cams=[(0.0, BOOM_FWD, 0)], heights=[0.20, 0.24, 0.28])] + \
-       [dict(name=f"pair, yawed ±{y}°", cams=[(PAIR_OFFSET, NOSE_FWD, y), (-PAIR_OFFSET, NOSE_FWD, -y)],
-             heights=[h for h in HEIGHTS if h <= 0.26]) for y in (20, 30, 40)]
+PITCHES = list(range(15, 91, 5))  # degrees below horizontal
+PAIR_OFFSET = 0.035  # lateral offset of each camera in a two-camera rig (m)
+RIGS = [
+    dict(name="single, nose", cams=[(0.0, NOSE_FWD, 0)], heights=HEIGHTS),
+    dict(name="single, boom +6 cm", cams=[(0.0, BOOM_FWD, 0)], heights=[0.20, 0.24, 0.28]),
+] + [
+    dict(
+        name=f"pair, yawed ±{y}°",
+        cams=[(PAIR_OFFSET, NOSE_FWD, y), (-PAIR_OFFSET, NOSE_FWD, -y)],
+        heights=[h for h in HEIGHTS if h <= 0.26],
+    )
+    for y in (20, 30, 40)
+]
 
 # ---- gait used to pose the legs: tripod, stance travel STRIDE per step, K samples per cycle --------------------
 STRIDE, LIFT, K = 0.08, 0.03, 8
-STEP = 2 * STRIDE / K               # body advance per sample (m)
-TRIPOD_A = ("lf", "rm", "lr")       # swings during samples 0..K/2, touches down at K/2
-PATCH_R = 0.03                      # touchdown patch radius (m)
-LOOKBACK = 1.2                      # how far back along the walk a patch may have been seen (m)
-RELIEF = (0.0, 0.03, 0.06)          # ground raised under the touchdown patch (rock / step / body riding low), m
-LIVE_STEPS = 2                      # "live" = seen within the last LIVE_STEPS samples (4 cm of travel) before touchdown
+STEP = 2 * STRIDE / K  # body advance per sample (m)
+TRIPOD_A = ("lf", "rm", "lr")  # swings during samples 0..K/2, touches down at K/2
+PATCH_R = 0.03  # touchdown patch radius (m)
+LOOKBACK = 1.2  # how far back along the walk a patch may have been seen (m)
+RELIEF = (
+    0.0,
+    0.03,
+    0.06,
+)  # ground raised under the touchdown patch (rock / step / body riding low), m
+LIVE_STEPS = 2  # "live" = seen within the last LIVE_STEPS samples (4 cm of travel) before touchdown
 
 # ---- grids -----------------------------------------------------------------------------------------------------
 CELL = 0.005
 XS = np.arange(-0.6, 0.6 + 1e-9, CELL)
 YS = np.arange(-0.5, 1.7 + 1e-9, CELL)
-GX, GY = np.meshgrid(XS, YS)                      # (ny, nx)
+GX, GY = np.meshgrid(XS, YS)  # (ny, nx)
 BIN = np.deg2rad(0.4)
 NLON, NLAT = 900, 450
 SPACING = 0.001
@@ -74,7 +99,9 @@ def gait_pose(m: Model, k: int):
         target = feet[leg] + np.array([0.0, -fwd, lift])
         q3, res, ok = m.ik(leg, target)
         if not ok or res > 1e-5:
-            raise RuntimeError(f"IK failed for {leg} at sample {k}: residual {res:.2e}, within limits {ok}")
+            raise RuntimeError(
+                f"IK failed for {leg} at sample {k}: residual {res:.2e}, within limits {ok}"
+            )
         q.update(dict(zip(m.leg_joints(leg), q3)))
         toes[leg] = to_study(target, m.root_height)
     return q, toes
@@ -84,9 +111,19 @@ def build_poses(m: Model):
     poses = []
     for k in range(K):
         q, toes = gait_pose(m, k)
-        by_link = {l: to_study(p.astype(np.float64), m.root_height) for l, p in m.posed_points(q, SPACING).items()}
-        tips = {leg: by_link[f"{leg}_tibia"][by_link[f"{leg}_tibia"][:, 2] < toes[leg][2] + 0.03] for leg in ("lf", "rf")}
-        poses.append(dict(points=np.concatenate(list(by_link.values())), toes=toes, tips=tips, by_link=by_link))
+        by_link = {
+            link: to_study(p.astype(np.float64), m.root_height)
+            for link, p in m.posed_points(q, SPACING).items()
+        }
+        tips = {
+            leg: by_link[f"{leg}_tibia"][by_link[f"{leg}_tibia"][:, 2] < toes[leg][2] + 0.03]
+            for leg in ("lf", "rf")
+        }
+        poses.append(
+            dict(
+                points=np.concatenate(list(by_link.values())), toes=toes, tips=tips, by_link=by_link
+            )
+        )
     return poses
 
 
@@ -114,9 +151,15 @@ def _bins(d: np.ndarray):
 def range_buffer(points: np.ndarray, C: np.ndarray) -> np.ndarray:
     """Nearest robot surface range per direction bin, splatted wide enough that 1 mm samples leave no holes."""
     r, lat, j, i = _bins(points - C)
-    need = SPACING / np.maximum(r * np.cos(lat), 1e-4) / BIN            # sample spacing in bins
+    need = SPACING / np.maximum(r * np.cos(lat), 1e-4) / BIN  # sample spacing in bins
     zb = np.full((NLAT, NLON), np.inf, np.float32)
-    for hw, lo, hi in [(1, -1.0, 1.0), (2, 1.0, 2.0), (4, 2.0, 4.0), (8, 4.0, 8.0), (16, 8.0, np.inf)]:
+    for hw, lo, hi in [
+        (1, -1.0, 1.0),
+        (2, 1.0, 2.0),
+        (4, 2.0, 4.0),
+        (8, 4.0, 8.0),
+        (16, 8.0, np.inf),
+    ]:
         sel = (need > lo) & (need <= hi)
         if sel.any():
             layer = np.full((NLAT, NLON), np.inf, np.float32)
@@ -139,8 +182,11 @@ def frustum(targets: np.ndarray, C: np.ndarray, pitch_deg: float, cam: dict, yaw
     d = targets - C
     zc, xc, yc = d @ axis, d @ lateral, d @ up
     zs = np.maximum(zc, 1e-9)
-    inside = (zc > 0) & (np.abs(yc) <= zs * np.tan(np.deg2rad(cam["v"] / 2))) \
+    inside = (
+        (zc > 0)
+        & (np.abs(yc) <= zs * np.tan(np.deg2rad(cam["v"] / 2)))
         & (np.abs(xc) <= zs * np.tan(np.deg2rad(cam["h"] / 2)) - cam["base"] / 2)
+    )
     return inside, zc
 
 
@@ -149,14 +195,18 @@ def selftest():
     rng = np.random.default_rng(1)
     n = 200_000
     rr, th = 0.05 * np.sqrt(rng.random(n)), 2 * np.pi * rng.random(n)
-    disc = np.stack([rr * np.cos(th) + 0.03, rr * np.sin(th) + 0.10, np.full(n, 0.10)], 1)   # r = 5 cm disc at z = 0.10
+    disc = np.stack(
+        [rr * np.cos(th) + 0.03, rr * np.sin(th) + 0.10, np.full(n, 0.10)], 1
+    )  # r = 5 cm disc at z = 0.10
     G = np.stack([GX, GY, np.zeros_like(GX)], -1)
     shadow = occluded(range_buffer(disc, C), G, C)
     scale = 0.25 / 0.15
     exact = np.pi * (0.05 * scale) ** 2
-    print(f"selftest: shadow area {shadow.sum() * CELL**2:.5f} m^2 vs exact {exact:.5f} "
-          f"({100 * (shadow.sum() * CELL**2 / exact - 1):+.1f}%), centre ({GX[shadow].mean():.3f}, {GY[shadow].mean():.3f}) "
-          f"vs exact ({0.03 * scale:.3f}, {0.10 * scale:.3f})")
+    print(
+        f"selftest: shadow area {shadow.sum() * CELL**2:.5f} m^2 vs exact {exact:.5f} "
+        f"({100 * (shadow.sum() * CELL**2 / exact - 1):+.1f}%), centre ({GX[shadow].mean():.3f}, {GY[shadow].mean():.3f}) "
+        f"vs exact ({0.03 * scale:.3f}, {0.10 * scale:.3f})"
+    )
 
 
 def patch_cells(td):
@@ -175,7 +225,10 @@ def evaluate(rig_cams, h, cam, pitch, poses, feet0, buffers):
     #    percentile is the largest min depth a camera may have and still measure 95 % of the patch.
     for ri, dz in enumerate(RELIEF):
         need = []
-        views = [(frustum(G + np.array([0, 0, dz]), C, pitch, cam, yw), buffers[tuple(C)]["occ"][ri]) for C, yw in zip(Cs, yaws)]
+        views = [
+            (frustum(G + np.array([0, 0, dz]), C, pitch, cam, yw), buffers[tuple(C)]["occ"][ri])
+            for C, yw in zip(Cs, yaws)
+        ]
         for leg in ("lf", "rf"):
             ktd = K // 2 if leg in TRIPOD_A else 0
             iy, ix = patch_cells(feet0[leg] + np.array([0, STRIDE / 2, 0]))
@@ -205,7 +258,9 @@ def evaluate(rig_cams, h, cam, pitch, poses, feet0, buffers):
                 seen[ok] = vis[(ktd - j) % K, yy[ok], ix[ok]]
                 last = np.where(np.isinf(last) & seen, j * STEP, last)
             cov.append(np.isfinite(last).mean())
-            blind.append(float(np.median(last[np.isfinite(last)])) if np.isfinite(last).any() else None)
+            blind.append(
+                float(np.median(last[np.isfinite(last)])) if np.isfinite(last).any() else None
+            )
         row[f"{group}_cov"] = float(min(cov))
         row[f"{group}_blind_m"] = None if None in blind else max(blind)
     # C. are the front feet themselves visible while on the ground?
@@ -214,7 +269,7 @@ def evaluate(rig_cams, h, cam, pitch, poses, feet0, buffers):
         for k in range(K):
             kk = k if leg in TRIPOD_A else (k + K // 2) % K
             if 0 < kk < K // 2:
-                continue                                              # in the air
+                continue  # in the air
             tip = poses[k]["tips"][leg]
             seen = np.zeros(len(tip), bool)
             for C, yw in zip(Cs, yaws):
@@ -240,9 +295,12 @@ def evaluate(rig_cams, h, cam, pitch, poses, feet0, buffers):
     td = feet0["lf"] + np.array([0, STRIDE / 2 + STEP, 0])
     rng = float(np.linalg.norm(td - Cs[0]))
     _, zpatch = frustum(td[None], Cs[0], pitch, cam, yaws[0])
-    fpx = 640 / np.tan(np.deg2rad(cam["h"] / 2))                      # focal length at 1280 px wide
-    row.update(patch_range_m=rng, patch_incidence_deg=float(np.rad2deg(np.arcsin(h / rng))),
-               patch_sigma_mm=float(1e3 * max(zpatch[0], 0) ** 2 * 0.08 / (fpx * cam["base"])))
+    fpx = 640 / np.tan(np.deg2rad(cam["h"] / 2))  # focal length at 1280 px wide
+    row.update(
+        patch_range_m=rng,
+        patch_incidence_deg=float(np.rad2deg(np.arcsin(h / rng))),
+        patch_sigma_mm=float(1e3 * max(zpatch[0], 0) ** 2 * 0.08 / (fpx * cam["base"])),
+    )
     return row, vis
 
 
@@ -262,7 +320,14 @@ def lidar_blockage(poses, origin, extra=None):
     """Share of the Mid-360 field of view (-7..+52 deg, all azimuths) blocked by the robot at any gait sample."""
     az = np.deg2rad(np.arange(0, 360, 1.0))[:, None]
     el = np.deg2rad(np.arange(-7, 52.01, 0.5))[None, :]
-    d = np.stack([np.sin(az) * np.cos(el), np.cos(az) * np.cos(el), np.broadcast_to(np.sin(el), (len(az), el.shape[1]))], -1)
+    d = np.stack(
+        [
+            np.sin(az) * np.cos(el),
+            np.cos(az) * np.cos(el),
+            np.broadcast_to(np.sin(el), (len(az), el.shape[1])),
+        ],
+        -1,
+    )
     _, _, j, i = _bins(d)
     blocked = np.zeros(d.shape[:2], bool)
     for p in poses:
@@ -278,11 +343,21 @@ def main():
     m = Model(robot_dir)
     t0 = time.time()
     poses = build_poses(m)
-    feet0 = {leg: to_study(np.array(f), m.root_height) for leg, f in zip(m.LEGS, m.stance["neutral_feet_body_m"])}
-    print(f"posed {K} gait samples, {len(poses[0]['points']):,} surface points each ({time.time() - t0:.0f}s)", flush=True)
+    feet0 = {
+        leg: to_study(np.array(f), m.root_height)
+        for leg, f in zip(m.LEGS, m.stance["neutral_feet_body_m"])
+    }
+    print(
+        f"posed {K} gait samples, {len(poses[0]['points']):,} surface points each ({time.time() - t0:.0f}s)",
+        flush=True,
+    )
     rows, buffers = [], {}
     for rig in RIGS:
-        cams = CAMERAS if rig["name"].startswith("single") else {k: v for k, v in CAMERAS.items() if v["minz"] <= 0.17}
+        cams = (
+            CAMERAS
+            if rig["name"].startswith("single")
+            else {k: v for k, v in CAMERAS.items() if v["minz"] <= 0.17}
+        )
         for h in rig["heights"]:
             for lat, fwd, _ in rig["cams"]:
                 key = (lat, fwd, h)
@@ -291,24 +366,56 @@ def main():
             for cname, cam in cams.items():
                 for pitch in PITCHES:
                     row, _ = evaluate(rig["cams"], h, cam, pitch, poses, feet0, buffers)
-                    rows.append(dict(rig=rig["name"], camera=cname, height=h, pitch=pitch, n_cameras=len(rig["cams"]), **row))
+                    rows.append(
+                        dict(
+                            rig=rig["name"],
+                            camera=cname,
+                            height=h,
+                            pitch=pitch,
+                            n_cameras=len(rig["cams"]),
+                            **row,
+                        )
+                    )
         print(f"  {rig['name']}: done ({time.time() - t0:.0f}s)", flush=True)
     # ---- lidar: lowest optical-origin height with a clear field of view, with and without a nose camera ----
     lidar = []
     for ho in np.arange(0.18, 0.361, 0.02):
         o = np.array([0.0, 0.0, ho])
-        entry = dict(origin_height=round(float(ho), 2), robot_only=float(lidar_blockage(poses, o).mean()))
-        for cname, cam_h in (("Gemini 336", 0.24), ("Gemini 345Lg", 0.24), ("Gemini 305 pair", 0.24)):
+        entry = dict(
+            origin_height=round(float(ho), 2), robot_only=float(lidar_blockage(poses, o).mean())
+        )
+        for cname, cam_h in (
+            ("Gemini 336", 0.24),
+            ("Gemini 345Lg", 0.24),
+            ("Gemini 305 pair", 0.24),
+        ):
             if cname.endswith("pair"):
                 spec = CAMERAS["Gemini 305"]
-                extra = np.concatenate([box_points(np.array([s * PAIR_OFFSET, NOSE_FWD, cam_h]), spec["box"]) for s in (1, -1)])
+                extra = np.concatenate(
+                    [
+                        box_points(np.array([s * PAIR_OFFSET, NOSE_FWD, cam_h]), spec["box"])
+                        for s in (1, -1)
+                    ]
+                )
             else:
                 extra = box_points(np.array([0.0, NOSE_FWD, cam_h]), CAMERAS[cname]["box"])
             entry[f"with {cname} at {cam_h} m"] = float(lidar_blockage(poses, o, extra).mean())
         lidar.append(entry)
     os.makedirs(out_dir, exist_ok=True)
-    json.dump(dict(stride_m=STRIDE, lift_m=LIFT, samples=K, patch_radius_m=PATCH_R, live_travel_m=LIVE_STEPS * STEP,
-                   cameras=CAMERAS, rows=rows, lidar=lidar), open(os.path.join(out_dir, "sweep.json"), "w"), indent=1)
+    json.dump(
+        dict(
+            stride_m=STRIDE,
+            lift_m=LIFT,
+            samples=K,
+            patch_radius_m=PATCH_R,
+            live_travel_m=LIVE_STEPS * STEP,
+            cameras=CAMERAS,
+            rows=rows,
+            lidar=lidar,
+        ),
+        open(os.path.join(out_dir, "sweep.json"), "w"),
+        indent=1,
+    )
     print(f"wrote sweep.json ({len(rows)} rows) in {time.time() - t0:.0f}s")
 
 

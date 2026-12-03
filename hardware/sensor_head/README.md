@@ -149,6 +149,9 @@ Masses used: plate 144 g, lidar 265 g, camera 99 g, and about 126 g of cable at 
 - Neither the plate nor the modified side panel has been uploaded to SendCutSend.
 - SendCutSend bends to ±1°. One degree moves the camera's top about 0.6 mm, inside the 1.7 mm under the lidar's beam.
 - The Gemini 336's 0.10 m minimum depth is the datasheet figure and has not been bench-checked.
+- Orbbec's [product page](https://www.orbbec.com/products/stereo-vision-camera/gemini-336/) gives a depth range of
+  0.10 m to over 20 m and an optimal range of 0.26 m to 3 m. On flat ground the front footholds are 0.22 m from the
+  camera: inside the range, closer than the optimal range. Depth quality at that distance has not been measured.
 - The repository takes −Y as forward. This head makes the Jetson end (+Y) the front, as the team decided on
   22 November 2026, so the walking direction has to be set to match in software.
 - The head's mass is not in the URDF, and the URDF still carries the Jetson as a box.

@@ -5,6 +5,7 @@ Writes one STL per material group (body frame, millimetres), the exact geometry 
 A few of the kit's solids make the mesher hang. Each solid is meshed on its own in a worker process; one that stalls
 is replaced by its bounding box and listed in jetson.json.
 """
+
 import json
 import os
 import shutil
@@ -16,7 +17,7 @@ import time
 import numpy as np
 
 KIT = "JETSON ORIN NANO SUPER DEV KIT"
-STALL = 8.0            # seconds without progress before a solid is given up on
+STALL = 8.0  # seconds without progress before a solid is given up on
 DEFLECTION, ANGLE = 0.06, 0.45
 
 
@@ -25,6 +26,7 @@ def load_brep(path):
     from OCP.BRep import BRep_Builder
     from OCP.BRepTools import BRepTools
     from OCP.TopoDS import TopoDS_Shape
+
     s = TopoDS_Shape()
     BRepTools.Read_s(s, path, BRep_Builder())
     return cq.Shape.cast(s)
@@ -34,6 +36,7 @@ def worker(brep, tmp, start):
     """Mesh the solids of one group, one file each, noting progress before every solid."""
     from OCP.BRepMesh import BRepMesh_IncrementalMesh
     from OCP.StlAPI import StlAPI_Writer
+
     solids = load_brep(brep).Solids()
     for k in range(start, len(solids)):
         open(os.path.join(tmp, "progress"), "w").write(str(k))
@@ -47,14 +50,34 @@ def worker(brep, tmp, start):
 def read_stl(path):
     raw = open(path, "rb").read()
     n = struct.unpack("<I", raw[80:84])[0]
-    return np.frombuffer(raw, dtype=np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]), count=n, offset=84)["v"].copy()
+    return np.frombuffer(
+        raw,
+        dtype=np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]),
+        count=n,
+        offset=84,
+    )["v"].copy()
 
 
 def box_triangles(bb):
     x0, y0, z0, x1, y1, z1 = bb.xmin, bb.ymin, bb.zmin, bb.xmax, bb.ymax, bb.zmax
-    c = np.array([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], np.float32)
+    c = np.array(
+        [
+            [x0, y0, z0],
+            [x1, y0, z0],
+            [x1, y1, z0],
+            [x0, y1, z0],
+            [x0, y0, z1],
+            [x1, y0, z1],
+            [x1, y1, z1],
+            [x0, y1, z1],
+        ],
+        np.float32,
+    )
     quads = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (2, 3, 7, 6), (1, 2, 6, 5), (0, 4, 7, 3)]
-    return np.array([[c[a], c[b], c[d]] for a, b, d, e in quads] + [[c[a], c[d], c[e]] for a, b, d, e in quads], np.float32)
+    return np.array(
+        [[c[a], c[b], c[d]] for a, b, d, e in quads] + [[c[a], c[d], c[e]] for a, b, d, e in quads],
+        np.float32,
+    )
 
 
 def write_stl(path, tri):
@@ -75,7 +98,11 @@ def mesh_group(brep, stl, tmp):
     solids = load_brep(brep).Solids()
     start, bad = 0, []
     while start < len(solids):
-        proc = subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "--mesh", brep, tmp, str(start)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        proc = subprocess.Popen(
+            [sys.executable, "-I", os.path.abspath(__file__), "--mesh", brep, tmp, str(start)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
         last, seen = time.time(), -1
         while proc.poll() is None:
             time.sleep(0.25)
@@ -122,6 +149,7 @@ def main():
     from OCP.TopLoc import TopLoc_Location
     from OCP.TopoDS import TopoDS_Compound
     from OCP.XCAFDoc import XCAFDoc_DocumentTool
+
     os.makedirs(os.path.join(out, "brep"), exist_ok=True)
     parts = [i for i in json.load(open(inventory))["instances"] if any(KIT in p for p in i["path"])]
     t0 = time.time()
@@ -146,15 +174,38 @@ def main():
         builder.Add(groups[name], cache[i["shape"]].Moved(TopLoc_Location(trsf)))
     for name, comp in groups.items():
         BRepTools.Write_s(comp, os.path.join(out, "brep", name + ".brep"))
-    print(f"read the assembly and wrote {len(groups)} groups in {time.time() - t0:.0f} s", flush=True)
+    print(
+        f"read the assembly and wrote {len(groups)} groups in {time.time() - t0:.0f} s", flush=True
+    )
     info = {}
     for name in sorted(groups):
         t1 = time.time()
-        solids, bad = mesh_group(os.path.join(out, "brep", name + ".brep"), os.path.join(out, f"jetson_{name}.stl"), os.path.join(out, "tmp_" + name))
-        boxes = [[round(v, 2) for v in (solids[k].BoundingBox().xmin, solids[k].BoundingBox().ymin, solids[k].BoundingBox().zmin,
-                                         solids[k].BoundingBox().xmax, solids[k].BoundingBox().ymax, solids[k].BoundingBox().zmax)] for k in bad]
-        info[name] = dict(file=f"jetson_{name}.stl", solids=len(solids), drawn_as_boxes=len(bad), boxes=boxes)
-        print(f"{name}: {len(solids)} solids, {len(bad)} drawn as boxes, {time.time() - t1:.0f} s", flush=True)
+        solids, bad = mesh_group(
+            os.path.join(out, "brep", name + ".brep"),
+            os.path.join(out, f"jetson_{name}.stl"),
+            os.path.join(out, "tmp_" + name),
+        )
+        boxes = [
+            [
+                round(v, 2)
+                for v in (
+                    solids[k].BoundingBox().xmin,
+                    solids[k].BoundingBox().ymin,
+                    solids[k].BoundingBox().zmin,
+                    solids[k].BoundingBox().xmax,
+                    solids[k].BoundingBox().ymax,
+                    solids[k].BoundingBox().zmax,
+                )
+            ]
+            for k in bad
+        ]
+        info[name] = dict(
+            file=f"jetson_{name}.stl", solids=len(solids), drawn_as_boxes=len(bad), boxes=boxes
+        )
+        print(
+            f"{name}: {len(solids)} solids, {len(bad)} drawn as boxes, {time.time() - t1:.0f} s",
+            flush=True,
+        )
     json.dump(info, open(os.path.join(out, "jetson.json"), "w"), indent=1)
     print("done in", round(time.time() - t0), "s")
 

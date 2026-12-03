@@ -1,10 +1,17 @@
 """Gait samples with the Jetson end (+Y) leading, for the sensor-head checks. The robot is symmetric end to end,
 so the mount study's gait is reused with the leg roles swapped."""
-import numpy as np
 
 import mount_study as ms
+import numpy as np
 
-RENAME = {"lr": "lf", "rr": "rf", "lf": "lr", "rf": "rr", "lm": "lm", "rm": "rm"}   # legs as seen when +Y is forward
+RENAME = {
+    "lr": "lf",
+    "rr": "rf",
+    "lf": "lr",
+    "rf": "rr",
+    "lm": "lm",
+    "rm": "rm",
+}  # legs as seen when +Y is forward
 
 
 def sample(tri, spacing, seed=0):
@@ -40,9 +47,20 @@ def poses_toward_plus_y(m):
             assert ok and res < 1e-5, (leg, k, res, ok)
             q.update(dict(zip(m.leg_joints(leg), q3)))
             toes[new] = target + up
-        by_link = {l: p.astype(np.float64) + up for l, p in m.posed_points(q, ms.SPACING).items()}
-        tips = {RENAME[leg]: by_link[f"{leg}_tibia"][by_link[f"{leg}_tibia"][:, 2] < toes[RENAME[leg]][2] + 0.03] for leg in ("lr", "rr")}
-        poses.append(dict(points=np.concatenate(list(by_link.values())), toes=toes, tips=tips, by_link=by_link))
+        by_link = {
+            link: p.astype(np.float64) + up for link, p in m.posed_points(q, ms.SPACING).items()
+        }
+        tips = {
+            RENAME[leg]: by_link[f"{leg}_tibia"][
+                by_link[f"{leg}_tibia"][:, 2] < toes[RENAME[leg]][2] + 0.03
+            ]
+            for leg in ("lr", "rr")
+        }
+        poses.append(
+            dict(
+                points=np.concatenate(list(by_link.values())), toes=toes, tips=tips, by_link=by_link
+            )
+        )
     feet0 = {RENAME[leg]: feet[leg] + up for leg in m.LEGS}
     return poses, feet0
 

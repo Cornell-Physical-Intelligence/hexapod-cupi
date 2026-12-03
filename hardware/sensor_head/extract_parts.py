@@ -4,6 +4,7 @@ Usage: python extract_parts.py <HEXAPOD MKII ASSY.step> <inventory.json from urd
 Writes one .brep per part in the part's own frame, and parts.json with every instance's placement in the body frame
 (the STEP's world frame is the body frame; millimetres).
 """
+
 import json
 import os
 import sys
@@ -18,8 +19,17 @@ from OCP.TDF import TDF_Label, TDF_Tool
 from OCP.TDocStd import TDocStd_Document
 from OCP.XCAFDoc import XCAFDoc_DocumentTool
 
-WANTED = ("BODY SIDE PANEL LONG", "BODY SIDE PANEL SHORT", "TOP PLATE", "TOP ENCLOSURE", "BATTERY HOLDER", "BATTERY STRAP",
-          "LIPO 2000MAH 13S 48.1V BATTERY PACK", "JETSON MOUNT TOP", "JETSON MOUNT BASE")
+WANTED = (
+    "BODY SIDE PANEL LONG",
+    "BODY SIDE PANEL SHORT",
+    "TOP PLATE",
+    "TOP ENCLOSURE",
+    "BATTERY HOLDER",
+    "BATTERY STRAP",
+    "LIPO 2000MAH 13S 48.1V BATTERY PACK",
+    "JETSON MOUNT TOP",
+    "JETSON MOUNT BASE",
+)
 
 
 def main():
@@ -32,7 +42,14 @@ def main():
         if name in WANTED:
             T = np.array(i["T"])
             T[:3, 3] *= 1e3
-            parts.setdefault(name, dict(shape=i["shape"], file=name.lower().replace(" ", "_").replace(".", "_") + ".brep", instances=[]))["instances"].append(T.round(6).tolist())
+            parts.setdefault(
+                name,
+                dict(
+                    shape=i["shape"],
+                    file=name.lower().replace(" ", "_").replace(".", "_") + ".brep",
+                    instances=[],
+                ),
+            )["instances"].append(T.round(6).tolist())
     t0 = time.time()
     doc = TDocStd_Document(TCollection_ExtendedString("doc"))
     reader = STEPCAFControl_Reader()

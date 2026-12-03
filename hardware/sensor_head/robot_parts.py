@@ -1,4 +1,5 @@
 """Load the robot parts extracted by extract_parts.py, placed in the body frame (millimetres)."""
+
 import json
 import os
 
@@ -30,7 +31,9 @@ def placed(name, index=0):
     T = matrices(name)[index]
     t = gp_Trsf()
     t.SetValues(*[float(v) for v in T[:3].ravel()])
-    return cq.Workplane("XY").add(cq.Shape.cast(local(name).val().wrapped.Moved(TopLoc_Location(t))))
+    return cq.Workplane("XY").add(
+        cq.Shape.cast(local(name).val().wrapped.Moved(TopLoc_Location(t)))
+    )
 
 
 def instance_at(name, x_sign, y_sign):
