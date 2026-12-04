@@ -123,136 +123,131 @@
   ],
   "nodes": [
     {
-      "id": "area",
-      "title": "Draw the survey area",
-      "text": "An operator outlines the area to survey on an open map.",
-      "state": "not_started",
+      "id": "sensors",
+      "title": "Scan the area",
+      "text": "The laser scanner, stereo camera and GPS supply readings about the area and where the robot is.",
+      "state": "in_progress",
       "column": 0,
-      "row": 0,
-      "source": "ARCHITECTURE.md"
+      "row": 1,
+      "source": "hardware/sensor_head/README.md"
     },
     {
-      "id": "route",
-      "title": "Plan the route",
-      "text": "Software turns the area into a walking route with survey stops.",
-      "state": "not_started",
+      "id": "perception",
+      "title": "Locate the robot",
+      "text": "This software estimates where the robot is, which way it faces and how much it has scanned. We have tested position estimates with recordings from the laser scanner.",
+      "state": "in_progress",
       "column": 1,
-      "row": 0,
+      "row": 1,
       "source": "ARCHITECTURE.md"
     },
     {
-      "id": "commands",
-      "title": "Set speed and direction",
-      "text": "A route follower tells the walking controller how fast to move and turn. An example follower exists.",
+      "id": "route-search",
+      "title": "Find a route",
+      "text": "Our grid search finds a path between two points. The full planner will use the robot’s position and scan progress to choose the points to visit.",
       "state": "in_progress",
       "column": 2,
       "row": 0,
-      "source": "src/navigation/README.md"
+      "source": "src/navigation/planner.py"
+    },
+    {
+      "id": "route-follower",
+      "title": "Follow the route",
+      "text": "Our route follower uses the robot’s position and the next point on the route to choose how fast to move and turn.",
+      "state": "in_progress",
+      "column": 3,
+      "row": 1,
+      "source": "src/navigation/waypoint.py"
+    },
+    {
+      "id": "lidar-imu",
+      "title": "Measure body motion",
+      "text": "The motion sensor inside the laser scanner measures rotation and acceleration. We have recorded those readings on a bench.",
+      "state": "working",
+      "column": 0,
+      "row": 2,
+      "source": "ARCHITECTURE.md"
+    },
+    {
+      "id": "imu-conditioning",
+      "title": "Prepare motion readings",
+      "text": "This software will use the motion readings to estimate how fast the body turns and which way gravity pulls.",
+      "state": "not_started",
+      "column": 3,
+      "row": 2,
+      "source": "ARCHITECTURE.md"
     },
     {
       "id": "controller",
       "title": "Control the legs",
-      "text": "The learned controller turns each speed and direction request into targets for the 18 joints.",
+      "text": "In simulation, our learned controller uses movement requests and sensor readings to set 18 joint targets 50 times a second.",
       "state": "in_progress",
-      "column": 3,
-      "row": 0,
+      "column": 4,
+      "row": 1,
       "source": "src/locomotion/README.md"
+    },
+    {
+      "id": "low-level",
+      "title": "Send motor commands",
+      "text": "This software will send commands to the motors and report each joint’s angle and how fast it moves to the walking controller.",
+      "state": "not_started",
+      "column": 5,
+      "row": 1,
+      "source": "ARCHITECTURE.md"
     },
     {
       "id": "motors",
-      "title": "Drive the joints",
-      "text": "Eighteen RS05 motors move the joints. Today they exist as a simulation model.",
-      "state": "in_progress",
-      "column": 4,
-      "row": 0,
+      "title": "Move the joints",
+      "text": "The robot’s 18 motors will move the joints and report their angles and speeds. We have modelled the full robot in simulation.",
+      "state": "not_started",
+      "column": 6,
+      "row": 1,
       "source": "docs/RS05_SPEC_REVIEW.md"
-    },
-    {
-      "id": "position",
-      "title": "Track position",
-      "text": "The laser scanner and GPS tell the route follower where the robot is.",
-      "state": "not_started",
-      "column": 1,
-      "row": 1,
-      "source": "ARCHITECTURE.md"
-    },
-    {
-      "id": "terrain",
-      "title": "Feel rough ground",
-      "text": "The controller will sense uneven ground through its legs, with no ground map.",
-      "state": "not_started",
-      "column": 2,
-      "row": 1,
-      "source": "ARCHITECTURE.md"
-    },
-    {
-      "id": "simulation",
-      "title": "Train and test in simulation",
-      "text": "Hundreds of simulated robots train the controller, and 13 movement tests score it.",
-      "state": "working",
-      "column": 3,
-      "row": 1,
-      "source": "src/locomotion/README.md"
-    },
-    {
-      "id": "hardware",
-      "title": "Build the robot",
-      "text": "A single-leg test stand comes first, then the full robot with its Orbbec Gemini 336 depth camera.",
-      "state": "not_started",
-      "column": 4,
-      "row": 1,
-      "source": "docs/LEG_STAND_HARDWARE.md"
-    },
-    {
-      "id": "survey",
-      "title": "Survey the area",
-      "text": "The robot walks the route and stops at each survey point.",
-      "state": "not_started",
-      "column": 4,
-      "row": 2,
-      "source": "ARCHITECTURE.md"
     }
   ],
   "edges": [
     [
-      "area",
-      "route"
+      "sensors",
+      "perception"
     ],
     [
-      "route",
-      "commands"
+      "perception",
+      "route-search"
     ],
     [
-      "commands",
+      "route-search",
+      "route-follower"
+    ],
+    [
+      "perception",
+      "route-follower"
+    ],
+    [
+      "route-follower",
+      "controller"
+    ],
+    [
+      "lidar-imu",
+      "imu-conditioning"
+    ],
+    [
+      "imu-conditioning",
       "controller"
     ],
     [
       "controller",
+      "low-level"
+    ],
+    [
+      "low-level",
+      "controller"
+    ],
+    [
+      "low-level",
       "motors"
     ],
     [
-      "position",
-      "route"
-    ],
-    [
-      "position",
-      "commands"
-    ],
-    [
-      "terrain",
-      "controller"
-    ],
-    [
-      "simulation",
-      "controller"
-    ],
-    [
       "motors",
-      "hardware"
-    ],
-    [
-      "hardware",
-      "survey"
+      "low-level"
     ]
   ],
   "robot": {
@@ -379,6 +374,10 @@
     {
       "term": "Drift",
       "meaning": "How far the robot strays from its commanded path in 20 seconds."
+    },
+    {
+      "term": "Stereo camera",
+      "meaning": "A camera with two lenses that uses their views to measure distance."
     }
   ]
 }

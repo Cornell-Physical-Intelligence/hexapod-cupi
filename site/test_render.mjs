@@ -99,6 +99,53 @@ const canvas = phone.match(/graph-canvas" style="width:(\d+)px/);
 assert.ok(canvas && Number(canvas[1]) <= 358, `Phone diagram is ${canvas?.[1]} px wide`);
 for (const node of data.nodes) assert.ok(phone.includes(`data-node="${node.id}"`));
 
+const diagramTitles = [
+  'Scan the area', 'Locate the robot', 'Find a route', 'Follow the route',
+  'Measure body motion', 'Prepare motion readings', 'Control the legs', 'Send motor commands', 'Move the joints',
+];
+const diagramConnections = [
+  ['Scan the area', 'Locate the robot'], ['Locate the robot', 'Find a route'],
+  ['Find a route', 'Follow the route'], ['Locate the robot', 'Follow the route'],
+  ['Follow the route', 'Control the legs'], ['Measure body motion', 'Prepare motion readings'],
+  ['Prepare motion readings', 'Control the legs'], ['Control the legs', 'Send motor commands'],
+  ['Send motor commands', 'Control the legs'],
+  ['Send motor commands', 'Move the joints'], ['Move the joints', 'Send motor commands'],
+];
+function checkDiagram(markup, titles, connections, layout) {
+  const boxes = new Map([...markup.matchAll(/<button\b[^>]*\sdata-node="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g)]
+    .map(([, id, label]) => [id, label.replace(/<[^>]*>/g, '').trim()]));
+  assert.deepEqual([...boxes.values()].sort(), [...titles].sort(), `${layout} diagram titles`);
+  const markers = new Set([...markup.matchAll(/<marker\b((?:[^>"']|"[^"]*"|'[^']*')*)>/g)]
+    .map(([, attrs]) => [...attrs.matchAll(/([\w:-]+)\s*=\s*(["'])(.*?)\2/g)].find(([, name]) => name === 'id')?.[3]));
+  const paths = markup.matchAll(/<path\b([^>]*\sdata-edge="([^":]+):([^"]+)"[^>]*)>/g);
+  const pairs = [...paths].map(([, attrs, from, to]) => {
+    const marker = attrs.match(/\smarker-end\s*=\s*(["'])url\(#([^)'"]+)\)\1/)?.[2];
+    assert.ok(marker && markers.has(marker), `${layout} connection needs a defined arrowhead marker`);
+    return [boxes.get(from), boxes.get(to)];
+  });
+  assert.deepEqual(pairs.sort(), [...connections].sort(), `${layout} diagram directed connections`);
+}
+checkDiagram(html, diagramTitles, diagramConnections, 'Laptop');
+checkDiagram(phone, diagramTitles, diagramConnections, 'Phone');
+const selectedNode = data.nodes.find(node => node.title === 'Control the legs');
+for (let seed = 1; seed <= 20; seed++) {
+  let state = seed;
+  const next = () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0);
+  const cells = Array.from({length: 12}, (_, i) => i);
+  const nodes = Array.from({length: 2 + next() % 7}, (_, i) => {
+    const [cell] = cells.splice(next() % cells.length, 1);
+    return {...selectedNode, id: i ? `generated-${seed}-${i}` : selectedNode.id,
+      title: `Seed ${seed} node ${i}`, column: cell % 4, row: Math.floor(cell / 4)};
+  });
+  const links = nodes.flatMap((from, i) => nodes.flatMap((to, j) =>
+    i !== j && (i + j === 1 || next() % 3 === 0) ? [[from, to]] : []));
+  const titles = nodes.map(node => node.title), connections = links.map(pair => pair.map(node => node.title));
+  const payload = {...data, nodes, edges: links.map(pair => pair.map(node => node.id))};
+  for (const narrow of [false, true]) {
+    checkDiagram((await render(payload, false, narrow)).html, titles, connections, `Seed ${seed} ${narrow ? 'phone' : 'laptop'}`);
+  }
+}
+
 // Robot and terms.
 const cad = data.media.find((m) => m.id === data.robot.media_id);
 assert.ok(html.includes(`src="${cad.url}"`) && html.includes(data.robot.caption));
