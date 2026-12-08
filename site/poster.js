@@ -3,7 +3,7 @@ const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':
 const day = (x) => new Date(`${x}T12:00:00Z`).toLocaleDateString('en-GB', {day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 const nodeStates = {working:'Working',in_progress:'In progress',not_started:'Not started'};
 const stepStates = {done:'Done',now:'Now',next:'Next',later:'Later'};
-const WIDE = {w:186, h:64, gx:224, gy:112, pad:16}, NARROW = {w:100, h:76, gx:120, gy:100, pad:6};
+const WIDE = {w:154, h:64, gx:183, gy:112, pad:16}, NARROW = {w:100, h:76, gx:120, gy:106, pad:6};
 const narrow = matchMedia('(max-width:760px)');
 let data, selected = 'controller';
 
@@ -37,20 +37,24 @@ function graph() {
   const height = l.pad * 2 + Math.max(...data.nodes.map((n) => place(n).r)) * l.gy + H;
   const paths = data.edges.map(([a, b]) => {
     const from = box(data.nodes.find((n) => n.id === a)), to = box(data.nodes.find((n) => n.id === b));
-    let path;
-    if (from.y === to.y) {
-      const direction = Math.sign(to.x - from.x), y = from.y + H / 2;
-      path = `M${from.x + W / 2 + direction * W / 2} ${y} H${to.x + W / 2 - direction * (W / 2 + 4)}`;
-    } else {
-      const direction = Math.sign(to.y - from.y);
-      const x1 = from.x + W / 2, x2 = to.x + W / 2;
-      const y1 = from.y + H / 2 + direction * H / 2, y2 = to.y + H / 2 - direction * (H / 2 + 4), middle = (y1 + y2) / 2;
-      path = `M${x1} ${y1} C${x1} ${middle},${x2} ${middle},${x2} ${y2}`;
-    }
+    const phone = narrow.matches;
+    const start = phone ? from.y : from.x, end = phone ? to.y : to.x;
+    const length = phone ? H : W, breadth = phone ? W : H;
+    const direction = Math.sign(end - start);
+    const returnOffset = data.edges.some(([source, target]) => source === b && target === a) ? -12 * direction : 0;
+    const fromLane = phone ? from.x : from.y, toLane = phone ? to.x : to.y;
+    const turnOffset = 16 * Math.sign(toLane - fromLane);
+    const acrossFrom = fromLane + breadth / 2 + returnOffset + turnOffset;
+    const acrossTo = toLane + breadth / 2 + returnOffset - turnOffset;
+    const exit = start + (direction > 0 ? length : 0);
+    const entry = end + (direction > 0 ? -4 : length + 4);
+    const middle = (exit + entry) / 2;
+    const point = (along, across) => phone ? `${across} ${along}` : `${along} ${across}`;
+    const path = `M${point(exit, acrossFrom)} C${point(middle, acrossFrom)},${point(middle, acrossTo)},${point(entry, acrossTo)}`;
     const active = a === selected || b === selected;
     return `<path class="edge ${active ? 'active' : ''}" data-edge="${esc(a)}:${esc(b)}" d="${path}" marker-end="url(#arrow${active ? '-active' : ''})"/>`;
   }).join('');
-  const markers = ['', '-active'].map((s) => `<marker id="arrow${s}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8"/></marker>`).join('');
+  const markers = ['', '-active'].map((s) => `<marker id="arrow${s}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8"/></marker>`).join('');
   const buttons = data.nodes.map((n) => {
     const {x, y} = box(n);
     const role = n.id === selected ? 'selected' : '';
@@ -67,7 +71,7 @@ function detail() {
 }
 function system() {
   const legend = Object.entries(nodeStates).map(([state, label]) => `<span class="badge ${state}">${label}</span>`).join('');
-  return `<section id="system" class="section" aria-labelledby="system-heading"><h2 id="system-heading">System connections</h2><p>Each box is one step toward a finished survey. An arrow points to the step that depends on it. Select a box to read more.</p><div class="legend">${legend}</div><div class="graph-scroll" tabindex="0" role="region" aria-label="System diagram"><div class="graph" id="graph">${graph()}</div></div><div class="detail" id="detail" aria-live="polite">${detail()}</div></section>`;
+  return `<section id="system" class="section" aria-labelledby="system-heading"><h2 id="system-heading">System connections</h2><p>Arrows show where readings and commands go. Select a box to learn more.</p><div class="legend">${legend}</div><div class="graph-scroll" tabindex="0" role="region" aria-label="System diagram"><div class="graph" id="graph">${graph()}</div></div><div class="detail" id="detail" aria-live="polite">${detail()}</div></section>`;
 }
 
 function leg(r) {

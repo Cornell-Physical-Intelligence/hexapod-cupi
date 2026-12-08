@@ -1,0 +1,86 @@
+CAD leg -> URDF leg: {'LEG SUBASSY <1>': 'rf', 'LEG SUBASSY <2>': 'rm', 'LEG SUBASSY <3>': 'rr', 'LEG SUBASSY <4>': 'lf', 'LEG SUBASSY <5>': 'lm', 'LEG SUBASSY <6>': 'lr'}
+link frames: two independent anchor parts agree within 0.000 mm (rotation counted at a 0.1 m arm)
+joints: every joint axis in the STEP lies within 0.100 mm of the approved axis, tilted by at most 0.0002 deg; parts sit up to 0.78 mm further along their pitch axes than before
+CAD pose on lf: coxa +18.57, femur -19.82, tibia +52.23 deg
+motor correction: 128.49 to 128.73 g per motor (approved model: 128.80 g)
+
+PER-LINK MASS (kg) and centre-of-mass shift (mm), approved -> new
+  body   x1: 1.9088 -> 2.4901  (+581.3 g each, spread across legs 0.00 g, com shift up to 25.38 mm)
+  coxa   x6: 0.5012 -> 0.5011  (-0.1 g each, spread across legs 0.00 g, com shift up to 0.32 mm)
+  femur  x6: 0.3025 -> 0.3077  (+5.2 g each, spread across legs 0.00 g, com shift up to 0.54 mm)
+  tibia  x6: 0.1225 -> 0.1272  (+4.7 g each, spread across legs 0.00 g, com shift up to 1.30 mm)
+  body centre of mass (m): [-0.0, 0.0001, 0.0254] -> [0.0002, -0.0253, 0.0271]
+  TOTAL: 7.4661 -> 8.1063 kg (+640 g)
+
+HOW EACH PART GOT ITS LINK (instances, kg):
+   1347    2.3378  body assembly
+    768    2.3486  inherited from the approved part it coincides with
+    234    0.0301  idler bearing on the housing side
+    234    0.2362  motor side
+    216    0.0351  connector on the nearest motor housing
+    198    0.1650  fastener, nearest part surface
+    102    0.1071  rigid sub-assembly
+     12    0.5322  part name
+approved parts with no counterpart in the new CAD: 985 (2.8030 kg)
+
+FASTENERS PLACED BY NEAREST SURFACE (screw, nearest part: links):
+  M3 LOW PROFILE SOCKET HEAD SCREW, 12mm L, 18 -> MOTOR BEARING HOLDER         {'coxa': 48}
+  M3 LOW PROFILE SOCKET HEAD SCREW, 12mm L, 18 -> TIBIA ATTACHMENT PLATE       {'femur': 24}
+  M3 LOW PROFILE SOCKET HEAD SCREW, 8mm L, 18- -> FIRST JOINT BOTTOM PLATE     {'coxa': 48}
+  M3 LOW PROFILE SOCKET HEAD SCREW, 8mm L, 18- -> TIBIA ATTACHMENT PLATE       {'femur': 48}
+  M4 LOW PROFILE SOCKET HEAD SCREW, 6MM L, 18- -> TIBIA ATTACHMENT PLATE       {'femur': 24}
+  M4 SOCKET HEAD CAP SCREW, 8MM L, 18-8 SS     -> 3/16" ID 13/16" L NYLON LOOP {'femur': 6}
+
+MASS BY PART (instances, total kg, links, basis):
+    666   1.1237  RobStride 05 bodies                                  {'coxa': 372, 'femur': 222, 'body': 36, 'tibia': 36}  [motor body density]
+      1   0.6359  LIPO 2000MAH 13S 48.1V BATTERY PACK                  {'body': 1}  [materials.json]
+      6   0.5290  TIBIA                                                {'tibia': 6}  [materials.json]
+      4   0.3823  BODY SIDE PANEL LONG                                 {'body': 4}  [materials.json]
+     18   0.2677  MOTOR BEARING HOLDER                                 {'coxa': 12, 'femur': 6}  [materials.json]
+      1   0.2371  BOTTOM PLATE                                         {'body': 1}  [materials.json]
+      6   0.1741  FIRST JOINT SPACER                                   {'coxa': 6}  [materials.json]
+   1176   0.1740  JETSON ORIN NANO SUPER DEV KIT                       {'body': 1176}  [published kit mass spread by volume]
+      6   0.1704  FEMUR FIRST STAGE                                    {'femur': 6}  [materials.json]
+      1   0.1636  BOTTOM ENCLOSURE                                     {'body': 1}  [materials.json]
+      6   0.1611  FIRST JOINT BOTTOM PLATE                             {'coxa': 6}  [materials.json]
+      1   0.1609  TOP ENCLOSURE                                        {'body': 1}  [materials.json]
+      2   0.1539  BODY SIDE PANEL SHORT                                {'body': 2}  [materials.json]
+    342   0.1386  6803 bearing bodies                                  {'coxa': 228, 'femur': 114}  [bearing steel]
+      6   0.1171  TIBIA ATTACHMENT PLATE                               {'femur': 6}  [materials.json]
+     18   0.1142  MOTOR FLANGE                                         {'femur': 6, 'body': 6, 'tibia': 6}  [materials.json]
+     18   0.0991  BEARING INSERT                                       {'body': 6, 'femur': 6, 'tibia': 6}  [materials.json]
+      1   0.0862  TOP PLATE                                            {'body': 1}  [materials.json]
+      1   0.0813  BATTERY HOLDER                                       {'body': 1}  [materials.json]
+      6   0.0813  FIRST JOINT TOP                                      {'coxa': 6}  [materials.json]
+     60   0.0733  M4 COUNTERSUNK HEX DRIVE SCREW, 12MM L, 18-8 SS      {'body': 60}  [fastener material in its name]
+     96   0.0717  M3 LOW PROFILE SOCKET HEAD SCREW, 8mm L, 18-8 SS     {'coxa': 48, 'femur': 48}  [fastener material in its name]
+     12   0.0600  M3 LOW PROFILE  SOCKET HEAD SHOULDER SCREW, 45mm SHO {'coxa': 12}  [approved part]
+     36   0.0597  M4 LOW PROFILE SOCKET HEAD SCREW, 10MM L, 18-8 SS    {'tibia': 36}  [fastener material in its name]
+     80   0.0585  M3 LOW PROFILE SOCKET HEAD SCREW, 12mm L, 18-8 SS    {'coxa': 48, 'femur': 24, 'body': 8}  [fastener material in its name]
+      1   0.0550  JETSON MOUNT BASE                                    {'body': 1}  [materials.json]
+     84   0.0520  M3 LOW PROFILE SOCKET HEAD SCREW, 6mm L, 18-8 SS     {'tibia': 36, 'coxa': 48}  [approved part]
+     36   0.0518  M4 LOW PROFILE SOCKET HEAD SCREW, 8mm L, 18-8 SS     {'femur': 36}  [approved part]
+     54   0.0452  PEM M4 SELF CLINCHING NUT, 300 SS                    {'body': 24, 'femur': 30}  [fastener material in its name]
+     21   0.0411  M4 THROUGH HOLE STANDOFF, 8mm L, HARDENED STEEL      {'body': 21}  [fastener material in its name]
+      2   0.0301  BATTERY STRAP                                        {'body': 2}  [materials.json]
+     24   0.0297  M4 LOW PROFILE SOCKET HEAD SCREW, 6MM L, 18-8 SS     {'femur': 24}  [fastener material in its name]
+     36   0.0204  M3 LOW PROFILE SOCKET HEAD SCREW, 5MM L, 18-8 SS     {'femur': 36}  [approved part]
+     36   0.0174  M3 COUNTERSUNK HEX DRIVE SCREW, 8MM L, 18-8 SS       {'body': 36}  [fastener material in its name]
+      6   0.0109  M4 SOCKET HEAD CAP SCREW, 8MM L, 18-8 SS             {'femur': 6}  [fastener material in its name]
+      6   0.0106  M4 SOCKET HEAD CAP SCREW, 10mm L, HS STEEL           {'body': 6}  [fastener material in its name]
+      1   0.0091  JETSON MOUNT TOP                                     {'body': 1}  [materials.json]
+     18   0.0058  housing                                              {'coxa': 12, 'femur': 6}  [materials.json]
+     12   0.0057  PEM BSOS-M3-6                                        {'coxa': 12}  [approved part]
+     18   0.0039  contact_outer_vbat                                   {'coxa': 12, 'femur': 6}  [materials.json]
+     18   0.0039  contact_inner_gnd                                    {'coxa': 12, 'femur': 6}  [materials.json]
+     18   0.0037  wire_vbat_18awg                                      {'coxa': 12, 'femur': 6}  [materials.json]
+     18   0.0037  wire_gnd_18awg                                       {'coxa': 12, 'femur': 6}  [materials.json]
+     18   0.0033  heat_shrink                                          {'coxa': 12, 'femur': 6}  [materials.json]
+      6   0.0033  3/16" ID 13/16" L NYLON LOOP CLAMP                   {'femur': 6}  [materials.json]
+     18   0.0027  wire_sig_neg_24awg                                   {'coxa': 12, 'femur': 6}  [materials.json]
+     18   0.0024  wire_sig_pos_24awg                                   {'coxa': 12, 'femur': 6}  [materials.json]
+     18   0.0023  signal_terminal_neg                                  {'coxa': 12, 'femur': 6}  [materials.json]
+     18   0.0023  signal_terminal_pos                                  {'coxa': 12, 'femur': 6}  [materials.json]
+     18   0.0005  solder_end_gnd                                       {'coxa': 12, 'femur': 6}  [materials.json]
+     18   0.0005  solder_end_vbat                                      {'coxa': 12, 'femur': 6}  [materials.json]
+  motor corrections: 18, 2.3143 kg

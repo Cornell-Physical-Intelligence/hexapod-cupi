@@ -1,0 +1,489 @@
+<title>Foothold Camera Study</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column; the renders, the elevation drawing, the four maps and the chart sit on full-width plates. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --ink: #111a23; --ink-2: #44515d; --muted: #63707c; --rule: #d6dde5;
+  --cam: #2a78d6; --close: #eb6834; --nose: #eb6834; --lidar: #1baf7a; --robot: #9aa4ae; --wash: #e8f1fc;
+  --cam-fill: rgba(42,120,214,.34); --close-fill: rgba(235,104,52,.58); --lidar-fill: rgba(27,175,122,.30);
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1217; --surface: #151c23; --ink: #e9eef3; --ink-2: #adb9c5; --muted: #8794a2; --rule: #27323d;
+    --cam: #3987e5; --close: #d95926; --nose: #d95926; --lidar: #199e70; --robot: #5d6975; --wash: #14293f;
+    --cam-fill: rgba(57,135,229,.42); --close-fill: rgba(217,89,38,.62); --lidar-fill: rgba(25,158,112,.36);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1217; --surface: #151c23; --ink: #e9eef3; --ink-2: #adb9c5; --muted: #8794a2; --rule: #27323d;
+  --cam: #3987e5; --close: #d95926; --nose: #d95926; --lidar: #199e70; --robot: #5d6975; --wash: #14293f;
+  --cam-fill: rgba(57,135,229,.42); --close-fill: rgba(217,89,38,.62); --lidar-fill: rgba(25,158,112,.36);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+.page { max-width: 1120px; margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 44px 72px; display: flex; flex-direction: column; gap: 56px; }
+section, header { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(28px, 4.6vw, 46px); line-height: 1.06; letter-spacing: -.015em; text-wrap: balance; max-width: 21ch; margin: 0; }
+h2 { font-family: var(--display); font-weight: 600; font-size: 23px; line-height: 1.2; letter-spacing: -.005em; text-wrap: balance; margin: 0; }
+h3 { font-family: var(--display); font-weight: 600; font-size: 16px; line-height: 1.25; margin: 0; }
+p { margin: 0; max-width: 68ch; }
+.lede { font-size: 18px; color: var(--ink-2); max-width: 64ch; }
+.note { font-size: 14px; color: var(--muted); }
+.num, td, th, .dim { font-variant-numeric: tabular-nums; }
+
+/* The pick: three specifications under one heavy rule, like a drawing's title block. */
+.pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.pick > div { padding: 16px 20px 18px 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pick > div + div { padding-left: 20px; border-left: 1px solid var(--rule); }
+.pick dt { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pick dd { margin: 0; }
+.pick .what { font-family: var(--display); font-weight: 600; font-size: 21px; line-height: 1.2; }
+.pick .where { font-size: 15px; color: var(--ink-2); }
+dl { margin: 0; }
+
+.plate { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; margin: 0; }
+.plate figcaption { font-size: 14px; color: var(--ink-2); max-width: 82ch; }
+.renders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.renders img { display: block; width: 100%; height: auto; aspect-ratio: 1400 / 875; object-fit: cover; border-radius: 4px; background: var(--rule); }
+.plate img.wide { display: block; width: 100%; height: auto; border-radius: 4px; background: var(--rule); }
+.scroll { overflow-x: auto; }
+.scroll > svg { display: block; width: 100%; height: auto; }
+svg text { font-family: var(--body); fill: var(--ink); }
+svg .t2 { fill: var(--ink-2); }
+svg .mono { font-family: var(--mono); }
+
+.keys { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; color: var(--ink-2); list-style: none; margin: 0; padding: 0; }
+.keys li { display: flex; align-items: center; gap: 8px; }
+.sw { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+.sw.valid { background: var(--cam-fill); outline: 1px solid var(--cam); outline-offset: -1px; }
+.sw.close { background: var(--close-fill); }
+.sw.robot { background: var(--robot); }
+.sw.line { height: 3px; border-radius: 2px; width: 22px; }
+
+.maps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.map { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.map-head { display: flex; flex-direction: column; gap: 2px; min-height: 132px; }
+.map-head .mount { font-family: var(--mono); font-size: 12px; color: var(--muted); max-width: none; }
+.map-head .verdict { font-size: 14px; color: var(--ink-2); max-width: none; }
+.tag { align-self: flex-start; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--cam); border: 1px solid var(--cam); border-radius: 3px; padding: 0 6px; margin-bottom: 3px; }
+.tag.ghost { visibility: hidden; }
+.field { position: relative; aspect-ratio: 1000 / 1670; max-width: 100%; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; background: var(--surface); }
+.layer { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.layer.valid { background: var(--cam-fill); }
+.layer.close { background: var(--close-fill); }
+.layer.robot { background: var(--robot); }
+.field svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.field .grid { stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; fill: none; }
+.field .hold { stroke: var(--ink); stroke-width: 1.6; vector-effect: non-scaling-stroke; fill: none; }
+.field .lens { fill: var(--ink); }
+
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--mono); font-weight: 500; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--ink); white-space: nowrap; }
+td.r, th.r { text-align: right; padding-right: 22px; white-space: nowrap; }
+tr.is-pick td { background: var(--wash); }
+tr.is-pick td:first-child { font-weight: 600; }
+table.lead th:first-child, table.lead td:first-child { padding-left: 10px; }
+table.compare td:first-child { min-width: 190px; }
+table.narrow { max-width: 640px; }
+.clear { color: var(--muted); }
+
+.chart-wrap { position: relative; }
+#chart { min-width: 620px; }
+#chart .gridline { stroke: var(--rule); stroke-width: 1; }
+#chart .axis { stroke: var(--muted); stroke-width: 1; }
+#chart .ref { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 2 4; }
+#chart .tick { font-family: var(--mono); font-size: 11px; fill: var(--muted); }
+#chart .lab { font-size: 12.5px; }
+#chart .cross { stroke: var(--muted); stroke-width: 1; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 13px; line-height: 1.4; padding: 7px 10px; border-radius: 5px; white-space: nowrap; transform: translate(-50%, -100%); }
+details { font-size: 14px; }
+summary { cursor: pointer; color: var(--ink-2); width: fit-content; }
+summary:focus-visible, a:focus-visible { outline: 2px solid var(--cam); outline-offset: 3px; }
+details table { margin-top: 10px; max-width: 760px; }
+
+.limits, .steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; max-width: 70ch; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 28px; margin: 0; }
+.facts div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 15px; }
+.facts dt { color: var(--ink-2); }
+.facts dd { margin: 0; font-family: var(--mono); font-size: 14px; white-space: nowrap; }
+footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 16px; }
+footer p { max-width: 80ch; }
+code { font-family: var(--mono); font-size: .92em; }
+
+@media (max-width: 880px) {
+  .maps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pick, .renders { grid-template-columns: 1fr; }
+  .pick > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }
+  .map-head { min-height: 150px; }
+}
+</style>
+
+<div class="page">
+  <header>
+    <p class="eyebrow">Hexapod MKII · sensor mount study · CAD of 22 November 2026</p>
+    <h1>One Gemini 336 sees the front footholds from 15 mm above the deck</h1>
+    <p class="lede">The robot has to keep a low profile, so both sensors now sit on the deck itself. The Livox Mid-360 bolts to a plate lying on the deck, over the Jetson, and the Orbbec Gemini 336 hangs right in front of it. The plate is one bent yoke that bolts to the two long front side panels, so the top and bottom plates stay as they are. The camera only works this low because it sits 45 mm back from the nose. This page shows what that position sees, what it gives up against the first, taller mount, and how the plate and the cables go together.</p>
+    <p class="note">The result comes from CAD and published camera specifications. Nothing here has been measured on hardware.</p>
+  </header>
+
+  <section aria-label="The layout">
+    <dl class="pick">
+      <div><dt>Depth camera</dt><dd class="what">Orbbec Gemini 336</dd><dd class="where">Lens 15 mm above the deck, 0.20 m ahead of the body centre, pitched 25° down. Its top is 38 mm above the deck.</dd></div>
+      <div><dt>Lidar</dt><dd class="what">Livox Mid-360</dd><dd class="where">Straight on the plate, over the Jetson. Its top is 63 mm above the deck and its optical origin 0.21 m above ground.</dd></div>
+      <div><dt>Mount</dt><dd class="what">One bent yoke, bolted to the side panels</dd><dd class="where">3.2 mm 5052 aluminium, 144 g. A strap each side folds down to a tab with two M3 screws into new PEM nuts in the long front side panels. The top and bottom plates are unchanged.</dd></div>
+    </dl>
+    <figure class="plate">
+      <div class="renders">
+        <img src="hero.jpg" width="1400" height="875" alt="Render of the hexapod with the sensor head at its front: a black plate across the deck with the lidar on it, the depth camera on its upturned front end, and a small black tab bolted to the side wall.">
+        <img src="side.jpg" width="1400" height="875" alt="Side render of the sensor head: the lidar sits on the plate on the deck, the camera hangs on the plate's upturned front end, and the strap folds down to a tab with two screws on the side panel.">
+      </div>
+      <div class="scroll">
+        <svg viewBox="-430 -345 1010 405" style="min-width:700px" role="img" aria-label="Side elevation of the robot, front to the right: the lidar sits on the deck over the Jetson with its optical origin at 0.21 m, and the depth camera sits just ahead of it with its lens 15 mm above the deck, pitched 25 degrees down.">
+          <polygon points="200,-174.5 580,-224.5 580,0 311,0" fill="var(--cam-fill)"/>
+          <line x1="120" y1="-209.5" x2="580" y2="-153.0" stroke="var(--lidar)" stroke-width="2" stroke-dasharray="7 5"/>
+          <line x1="120" y1="-209.5" x2="-430" y2="-142.0" stroke="var(--lidar)" stroke-width="2" stroke-dasharray="7 5"/>
+          <line x1="120" y1="-209.5" x2="218" y2="-335" stroke="var(--lidar)" stroke-width="2" stroke-dasharray="7 5"/>
+          <line x1="-430" y1="0" x2="580" y2="0" stroke="var(--ink-2)" stroke-width="1.5"/>
+          <polyline points="200,-126 258,-152 304,-10" fill="none" stroke="var(--robot)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="-200,-126 -258,-152 -304,-10" fill="none" stroke="var(--robot)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="-225" y="-159" width="450" height="68" rx="4" fill="var(--robot)"/>
+          <rect x="79" y="-142" width="91" height="35" rx="2" fill="var(--surface)" opacity=".6"/>
+          <text x="124.5" y="-119" text-anchor="middle" font-size="14">Jetson</text>
+          <rect x="-160" y="-156" width="70" height="45" rx="2" fill="var(--surface)" opacity=".6"/>
+          <text x="-125" y="-128" text-anchor="middle" font-size="14">battery</text>
+          <text x="0" y="-38" text-anchor="middle" font-size="16" class="t2">deck top 0.159 m, belly 0.091 m above ground</text>
+          <rect x="77.5" y="-162.5" width="77.5" height="3.2" fill="var(--ink)"/>
+          <rect x="98.5" y="-163" width="36.3" height="31.3" rx="4" fill="var(--ink)"/>
+          <circle cx="106.9" cy="-140" r="3" fill="var(--robot)"/><circle cx="126.5" cy="-140" r="3" fill="var(--robot)"/>
+          <line x1="156.5" y1="-161" x2="176.4" y2="-196.8" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round"/>
+          <rect x="87.6" y="-222.6" width="64.8" height="60.1" rx="3" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+          <circle cx="120" cy="-209.5" r="5" fill="var(--lidar)"/>
+          <g transform="translate(200,-174.5) rotate(25)"><rect x="-30.7" y="-12.5" width="30.7" height="25" rx="2" fill="var(--ink)"/></g>
+          <path d="M343,0 l-7,12 h14 z" fill="var(--ink)"/>
+          <text x="343" y="30" text-anchor="middle" font-size="15" class="t2">front foot lands</text>
+          <text x="330" y="-270" font-size="16">depth camera, 25° down</text>
+          <text x="330" y="-250" font-size="16" class="mono">lens 15 mm above the deck</text>
+          <line x1="326" y1="-256" x2="214" y2="-186" stroke="var(--muted)" stroke-width="1"/>
+          <text x="400" y="-70" font-size="16">camera view</text>
+          <text x="-425" y="-184" font-size="16">lidar lowest beam, 7° down</text>
+          <text x="228" y="-318" font-size="16">52° up</text>
+          <text x="-240" y="-288" font-size="16">lidar optical origin</text>
+          <text x="-240" y="-268" font-size="16" class="mono">0.21 m, over the Jetson</text>
+          <line x1="-28" y1="-264" x2="112" y2="-213" stroke="var(--muted)" stroke-width="1"/>
+          <text x="570" y="-318" text-anchor="end" font-size="16" class="t2">front →</text>
+          <line x1="430" y1="32" x2="530" y2="32" stroke="var(--ink)" stroke-width="1.5"/>
+          <line x1="430" y1="26" x2="430" y2="38" stroke="var(--ink)" stroke-width="1.5"/>
+          <line x1="530" y1="26" x2="530" y2="38" stroke="var(--ink)" stroke-width="1.5"/>
+          <text x="480" y="50" text-anchor="middle" font-size="14" class="mono t2">0.1 m</text>
+        </svg>
+      </div>
+      <div class="scroll">
+        <svg viewBox="-70 0 2900 300" style="min-width:700px" role="img" aria-label="Ground ahead of the body centre: the camera measures from 0.32 metres onward, and the lidar reaches the ground from 1.83 metres.">
+          <rect x="0" y="14" width="225" height="52" rx="4" fill="var(--robot)"/>
+          <circle cx="343" cy="40" r="22" fill="none" stroke="var(--ink)" stroke-width="3"/>
+          <text x="386" y="54" font-size="42">body, and the next front foothold at 0.34 m</text>
+          <rect x="315" y="92" width="2435" height="52" rx="4" fill="var(--cam-fill)"/>
+          <text x="345" y="132" font-size="42">camera measures from 0.32 m</text>
+          <rect x="1827" y="170" width="923" height="52" rx="4" fill="var(--lidar-fill)"/>
+          <text x="1807" y="210" text-anchor="end" font-size="42">lidar reaches the ground from 1.83 m</text>
+          <line x1="0" y1="244" x2="2750" y2="244" stroke="var(--muted)" stroke-width="2"/>
+          <g font-size="36" class="mono" text-anchor="middle">
+            <g stroke="var(--muted)" stroke-width="2"><line x1="0" y1="244" x2="0" y2="256"/><line x1="500" y1="244" x2="500" y2="256"/><line x1="1000" y1="244" x2="1000" y2="256"/><line x1="1500" y1="244" x2="1500" y2="256"/><line x1="2000" y1="244" x2="2000" y2="256"/><line x1="2500" y1="244" x2="2500" y2="256"/></g>
+            <text x="0" y="292" class="t2">0</text><text x="500" y="292" class="t2">0.5</text><text x="1000" y="292" class="t2">1.0</text><text x="1500" y="292" class="t2">1.5</text><text x="2000" y="292" class="t2">2.0</text><text x="2500" y="292" class="t2">2.5 m</text>
+          </g>
+        </svg>
+      </div>
+      <figcaption>Top: renders of the head on the robot. The sensors and the Jetson are the manufacturers' CAD. Middle: side elevation to scale, with schematic legs; the dark tab on the body is the strap's end on the side panel. Bottom: what each sensor sees on flat ground straight ahead, as distance from the body centre. The camera's view has no far edge on flat ground, because its top ray points 7.5° above horizontal; its depth gets noisier with distance.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Why the camera sits back from the nose</h2>
+    <p>Seen from a lens at the nose tip, each front foothold is 59° off to the side. The Gemini 336 sees 45° to each side, so from there it misses them unless it is raised 8 cm and tipped steeply down. That was the first version of this mount.</p>
+    <p>Moved 45 mm back, over the deck's end rim, the same footholds are 49° off to the side, and tipping the camera down brings them inside its view from just above the deck.</p>
+    <figure class="plate">
+      <ul class="keys">
+        <li><span class="sw valid"></span>Valid depth</li>
+        <li><span class="sw close"></span>In view, but closer than the camera's minimum depth</li>
+        <li><span class="sw robot"></span>Robot, seen from above</li>
+      </ul>
+      <div class="maps" id="maps"></div>
+      <figcaption>Ground each mount measures on flat ground. Forward is up and grid squares are 0.25 m. Each half is drawn at the moment its front foot is 2 cm from landing; the circle marks where that foot lands. Black squares are the lenses.</figcaption>
+    </figure>
+    <div class="table-wrap">
+      <table class="compare lead" id="position-table"></table>
+    </div>
+    <p class="note">The three percentages are the share of the 6 cm circle where each front foot lands that the camera measures in the last 4 cm before the foot lands: on flat ground, with the ground there raised 3 cm, and raised 6 cm. Spare minimum depth is how much larger than 0.10 m the camera's minimum depth could be while it still measures 95% of that circle on flat ground.</p>
+    <p class="note">Two neighbours of the built position score higher and do not fit. Ten millimetres further back, the camera's lower edge lands on the two front mount screws. Pitched steeper, its top reaches into the lidar's lowest beam.</p>
+  </section>
+
+  <section>
+    <h2>How low the lens can go</h2>
+    <p>Each line is the share of the front foothold the camera measures just before the foot lands, with a 6 cm rock under it, at the best of four pitches for that height.</p>
+    <figure class="plate">
+      <ul class="keys">
+        <li><span class="sw line" style="background:var(--cam)"></span>Lens set back 45 mm, over the deck's end rim</li>
+        <li><span class="sw line" style="background:var(--nose)"></span>Lens at the nose tip</li>
+      </ul>
+      <div class="scroll"><div class="chart-wrap"><svg id="chart" viewBox="0 0 800 440" role="img" aria-label="Share of the front foothold measured with a 6 cm rock under it, against lens height above the deck, for a lens set back and a lens at the nose tip."></svg><div class="tip" id="tip" hidden></div></div></div>
+      <details><summary>Show the numbers</summary><div class="table-wrap"><table id="chart-table"></table></div></details>
+      <figcaption id="chart-caption"></figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>What the lidar gives up</h2>
+    <p>On the deck, the lidar's optical origin is 0.21 m above ground, 8 cm lower than on the first mount. From there the robot's own body and legs cut into the bottom of its view. <span id="lidar-text"></span></p>
+    <div class="table-wrap">
+      <table class="lead narrow" id="lidar-table"></table>
+    </div>
+    <p class="note">Share of the Mid-360's view, from 7° below to 52° above horizontal and all the way round, that the robot blocks at any point in the gait. The first row is the built head; the others show what raising the lidar would buy back.</p>
+  </section>
+
+  <section>
+    <h2>The plate and the cables</h2>
+    <p>One laser-cut plate, bent three times, in the shape of a yoke. Its spine is as wide as the camera: the lidar bolts onto it from below, and its front end turns up 65° to carry the camera. A strap each side crosses the deck ring square to the side wall and folds down outside it, where two M3 screws go into new PEM nuts in the panel's wall. Those nuts are the only change to the robot: the top and bottom plates stay as they are.</p>
+    <p>The straps' rear edges run on to meet behind the lidar, so the back of the plate is one swept line from wall to wall. Every bend runs the full width of the piece it bends, so none needs relief cuts.</p>
+    <figure class="plate">
+      <img class="wide" src="detail.jpg" width="1400" height="933" alt="Close-up render from the front right: the black yoke lies on the deck ring, its strap folds down to a tab with two screws on the side panel, the lidar sits on the spine and the camera on its upturned front end. The camera's cable and the lidar's thick cable drop into the open bay.">
+      <figcaption>The Livox splitter cable leaves the lidar's M12 connector at the rear and coils its slack in the bay; its Ethernet lead goes to the Jetson. The camera's USB cable runs down beside the Jetson to a USB port. Both cables are drawn at the lengths they are sold in.</figcaption>
+    </figure>
+    <dl class="facts" id="plate-facts"></dl>
+    <div class="table-wrap">
+      <table class="lead" id="rules-table"></table>
+    </div>
+    <p class="note">Limits are SendCutSend's published rules for 0.125 in 5052 aluminium, which is also what the side panels are made of. Neither part has been uploaded for a quote, so their own checker has not seen them. One side panel part fits both sides: it gets four nut holes so it stays symmetric, and each side uses two.</p>
+    <h3>Assembly order</h3>
+    <ol class="steps">
+      <li>Fit the two long front side panels that carry the PEM nuts.</li>
+      <li>Bolt the lidar to the plate from below, on the bench.</li>
+      <li>Set the plate on the deck ring and put two M3 × 10 screws through each tab into the side panel.</li>
+      <li>Bolt the camera to the plate's upturned end from behind with a long 2.5 mm hex key, passing beside the lidar's dome.</li>
+      <li>Plug in both cables and coil their slack in the bay.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Other cameras were tested at the nose tip only</h2>
+    <p>Before the low-profile requirement, eight depth cameras were compared with the lens at the nose tip. Those heights still hold for that position. Only the Gemini 336 has been tested set back.</p>
+    <div class="table-wrap">
+      <table class="compare lead">
+        <thead><tr><th>Camera, lens at the nose tip</th><th class="r">Lowest lens height</th><th class="r">Pitch down</th><th class="r">Spare min depth, flat</th><th class="r">With a 6 cm rock</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Orbbec Gemini 336</td><td class="r">0.24 m</td><td class="r">45°</td><td class="r">+15 cm</td><td class="r">+11 cm</td><td>projector; dust-rated only</td></tr>
+          <tr><td>Orbbec Gemini 305</td><td class="r">0.24 m</td><td class="r">40°</td><td class="r">+17 cm</td><td class="r">+13 cm</td><td>no projector</td></tr>
+          <tr><td>Orbbec Gemini 336L</td><td class="r">0.26 m</td><td class="r">55°</td><td class="r">+11 cm</td><td class="r">+6 cm</td><td>projector; rain-sealed</td></tr>
+          <tr><td>Orbbec Gemini 345Lg</td><td class="r">0.28 m</td><td class="r">50°</td><td class="r">+10 cm</td><td class="r">+5 cm</td><td>projector; rain-sealed</td></tr>
+          <tr><td>RealSense D435i</td><td class="r">0.28 m</td><td class="r">55°</td><td class="r">+10 cm</td><td class="r">+5 cm</td><td>projector</td></tr>
+          <tr><td>Luxonis OAK-D Pro W</td><td class="r">0.30 m</td><td class="r">50°</td><td class="r">+10 cm</td><td class="r">+6 cm</td><td>projector; at the 0.20 m minimum depth Luxonis states</td></tr>
+          <tr><td>RealSense D455</td><td class="r">none up to 0.30 m</td><td class="r"></td><td colspan="2">never reaches the footholds</td><td>projector</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Each row is the lowest lens height above ground at which the camera keeps at least 5 cm of spare minimum depth with a 6 cm rock under the foothold. The deck top is at 0.159 m.</p>
+    <p>Two ordinary global-shutter cameras set up as a stereo pair with a 120° view would reach both footholds from deck height even at the nose tip. They need synchronised exposure, calibration and depth matching on the Jetson, and have no pattern projector.</p>
+  </section>
+
+  <section>
+    <h2>What this does not cover</h2>
+    <ul class="limits">
+      <li>Camera fields of view and minimum depths are the makers' published figures. The Gemini 336's 0.10 m may hold only at reduced resolution, so check it on the bench.</li>
+      <li>Heat. The plate's spine sits across the Jetson's bay, 17 mm above the Jetson, and carries the lidar's heat. The rest of the bay is open. Nothing was simulated or measured.</li>
+      <li>Stiffness. The plate spans 198 mm between the side walls and rests on the deck ring. Its resonance with the sensors on it has not been calculated or tested.</li>
+      <li>Neither maker publishes a drawing of its cable. The plugs follow standard connector sizes; cable diameters and the point where the Livox cable splits are typical values. Livox describes its splitter cable as a test part and recommends a custom cable for demanding use.</li>
+      <li>Straight walking only. In turns and sidesteps, the middle and rear feet land on ground no forward camera has seen.</li>
+      <li>The body stays level. Pitch, roll and height changes are represented only by raising the ground under the foothold.</li>
+      <li>SendCutSend bends to ±1°. One degree moves the camera's top about 0.6 mm, inside the 1.7 mm it has under the lidar's lowest beam.</li>
+      <li>The Gemini 336 is rated for dust only.</li>
+      <li>The repository's convention takes the battery end as forward. This layout makes the Jetson end the front, so the walking direction has to be set to match in software.</li>
+      <li>Shadows cast by the legs are over-estimated by about 5 mm, which errs toward less coverage.</li>
+      <li>The head's mass is not in the URDF yet, and the GNSS antenna has no mount.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How it was checked</h2>
+    <p>A URDF rebuilt from the 22 November CAD export, with the approved joints, was posed through a tripod gait with an 8 cm stance travel and 3 cm of foot lift, sampled eight times per cycle, walking Jetson end first. The posed surface and the head's own parts, cables included, were sampled at about 1 mm and tested against every ray from the lens to a 5 mm grid of ground cells. A cell counts as measured when both stereo imagers see it, nothing on the robot hides it, and it is farther than the camera's minimum depth.</p>
+    <dl class="facts" id="check-facts"></dl>
+  </section>
+
+  <footer>
+    <p>Model: candidate URDF rebuilt from the 22 November 2026 STEP export, with the joints of <code>hexapod_mkii_updated_v1</code>. Scripts and results are in <code>sensor_mount_study/</code> and <code>sensor_head/</code>.</p>
+  </footer>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
+const cm = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1) + " cm";
+const pct = v => Math.round(v * 100) + "%";
+const mm = v => (Math.abs(v) < 1.5 ? "at deck level" : Math.abs(Math.round(v)) + " mm " + (v > 0 ? "above" : "below") + " the deck");
+const fact = (host, rows) => { document.getElementById(host).innerHTML = rows.map(r => "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>").join(""); };
+
+// ---- coverage maps -----------------------------------------------------------------------------------------
+(function maps() {
+  const host = document.getElementById("maps");
+  const { xh, y0, y1 } = DATA.extent;
+  for (const p of DATA.panels) {
+    const card = document.createElement("div"); card.className = "map";
+    const mount = "lens " + mm(p.above_deck_mm) + " · " + p.pitch + "° down";
+    const verdict = "Foothold measured: " + pct(p.live[0]) + " on flat ground, " + pct(p.live[2]) + " on a 6 cm rock";
+    const head = document.createElement("div"); head.className = "map-head";
+    const tag = document.createElement("span"); tag.className = "tag" + (p.tag ? "" : " ghost"); tag.textContent = p.tag || "Built";
+    const h3 = document.createElement("h3"); h3.textContent = p.title;
+    const m = document.createElement("p"); m.className = "mount"; m.textContent = mount;
+    const v = document.createElement("p"); v.className = "verdict"; v.textContent = verdict;
+    head.append(tag, h3, m, v);
+    const field = document.createElement("div"); field.className = "field";
+    field.setAttribute("role", "img"); field.setAttribute("aria-label", p.title + ", " + mount + ". " + verdict + ".");
+    for (const name of ["valid", "close", "robot"]) {
+      const layer = document.createElement("div"); layer.className = "layer " + name;
+      const url = "url(data:image/png;base64," + p[name] + ")";
+      layer.style.webkitMaskImage = url; layer.style.maskImage = url;
+      field.append(layer);
+    }
+    const svg = el("svg", { viewBox: [-xh * 1000, -y1 * 1000, 2 * xh * 1000, (y1 - y0) * 1000].join(" "), preserveAspectRatio: "none" });
+    for (let x = -250; x <= 250; x += 250) svg.append(el("line", { class: "grid", x1: x, x2: x, y1: -y1 * 1000, y2: -y0 * 1000 }));
+    for (let y = -250; y <= 1250; y += 250) svg.append(el("line", { class: "grid", x1: -xh * 1000, x2: xh * 1000, y1: -y, y2: -y }));
+    for (const s of [1, -1]) svg.append(el("circle", { class: "hold", cx: -s * DATA.foothold[0] * 1000, cy: -DATA.foothold[1] * 1000, r: DATA.patch_r * 1000 }));
+    for (const [lat, fwd] of p.lenses) svg.append(el("rect", { class: "lens", x: -lat * 1000 - 11, y: -fwd * 1000 - 11, width: 22, height: 22 }));
+    field.append(svg);
+    card.append(head, field);
+    host.append(card);
+  }
+})();
+
+// ---- positions table ---------------------------------------------------------------------------------------
+(function positions() {
+  const rows = DATA.positions.map(r => {
+    const built = r.mount.includes("(built)"), f = r.front_patch_seen_live;
+    const spare = r.spare_min_depth_flat_cm > 0 ? cm(r.spare_min_depth_flat_cm) : "<span class='clear'>none</span>";
+    return "<tr" + (built ? " class='is-pick'" : "") + "><td>" + r.mount.replace(" (built)", "") + (built ? ", as built" : "") + "</td><td class='r'>" +
+      (r.lens_above_deck_mm >= 0 ? "+" : "−") + Math.abs(Math.round(r.lens_above_deck_mm)) + " mm</td><td class='r'>" + r.pitch_deg + "°</td><td class='r'>" + pct(f.flat) +
+      "</td><td class='r'>" + pct(f.relief_3cm) + "</td><td class='r'>" + pct(f.relief_6cm) + "</td><td class='r'>" + spare + "</td></tr>";
+  }).join("");
+  document.getElementById("position-table").innerHTML = "<thead><tr><th>Lens position</th><th class='r'>Lens vs deck</th><th class='r'>Pitch down</th><th class='r'>Flat ground</th>" +
+    "<th class='r'>3 cm bump</th><th class='r'>6 cm rock</th><th class='r'>Spare min depth</th></tr></thead><tbody>" + rows + "</tbody>";
+})();
+
+// ---- how low the lens can go --------------------------------------------------------------------------------
+(function chart() {
+  const svg = document.getElementById("chart"), tip = document.getElementById("tip");
+  const W = 800, H = 440, L = 58, R = 150, T = 34, B = 52;
+  const x0 = -4, x1 = 106;
+  const X = v => L + (v - x0) / (x1 - x0) * (W - L - R), Y = v => H - B - v * (H - T - B);
+  const c = DATA.chart, back = c.back.map(p => [p[0], p[3]]), nose = c.nose.map(p => [p[0], p[3]]);
+  svg.append(el("text", { x: L - 46, y: 16, class: "lab t2" }, "Foothold measured with a 6 cm rock under it"));
+  for (let v = 0; v <= 1.001; v += 0.2) {
+    svg.append(el("line", { class: "gridline", x1: L, x2: W - R, y1: Y(v), y2: Y(v) }));
+    svg.append(el("text", { class: "tick", x: L - 8, y: Y(v) + 4, "text-anchor": "end" }, pct(v)));
+  }
+  for (let v = 0; v <= 100; v += 20) {
+    svg.append(el("line", { class: "axis", x1: X(v), x2: X(v), y1: H - B, y2: H - B + 5 }));
+    svg.append(el("text", { class: "tick", x: X(v), y: H - B + 19, "text-anchor": "middle" }, v));
+  }
+  svg.append(el("line", { class: "axis", x1: L, x2: W - R, y1: H - B, y2: H - B }));
+  svg.append(el("text", { x: (L + W - R) / 2, y: H - 8, "text-anchor": "middle", class: "lab t2" }, "Lens height above the deck (mm)"));
+  const ref = (v, a, b) => {
+    svg.append(el("line", { class: "ref", x1: X(v), x2: X(v), y1: T + 30, y2: H - B }));
+    svg.append(el("text", { x: X(v) + 6, y: T + 8, class: "lab t2" }, a));
+    svg.append(el("text", { x: X(v) + 6, y: T + 23, class: "lab t2" }, b));
+  };
+  ref(c.built.mm, "this head", Math.round(c.built.mm) + " mm");
+  ref(c.first.mm, "first version", Math.round(c.first.mm) + " mm");
+  const line = (pts, color, width) => svg.append(el("polyline", { points: pts.map(p => X(p[0]) + "," + Y(p[1])).join(" "), fill: "none", stroke: color, "stroke-width": width, "stroke-linejoin": "round" }));
+  const dots = (pts, color) => pts.forEach(p => svg.append(el("circle", { cx: X(p[0]), cy: Y(p[1]), r: 4.5, fill: color, stroke: "var(--surface)", "stroke-width": 2 })));
+  line(nose, "var(--nose)", 2); line(back, "var(--cam)", 2.5);
+  dots(nose, "var(--nose)"); dots(back, "var(--cam)");
+  const bEnd = back[back.length - 1], nEnd = nose[nose.length - 1];
+  const gap = Math.abs(Y(bEnd[1]) - Y(nEnd[1])) < 16 ? 16 : 0;
+  svg.append(el("text", { x: X(bEnd[0]) + 10, y: Y(bEnd[1]) + 4 - gap / 2, class: "lab" }, "Set back 45 mm"));
+  svg.append(el("text", { x: X(nEnd[0]) + 10, y: Y(nEnd[1]) + 4 + gap / 2, class: "lab" }, "At the nose tip"));
+  // the built head, at its own pitch
+  svg.append(el("circle", { cx: X(c.built.mm), cy: Y(c.built.live[2]), r: 6, fill: "var(--surface)", stroke: "var(--ink)", "stroke-width": 2 }));
+  svg.append(el("text", { x: X(c.built.mm) + 12, y: Y(c.built.live[2]) + 20, class: "lab" }, "built, " + c.built.pitch + "° down: " + pct(c.built.live[2])));
+
+  const first = pts => pts.find(p => p[1] >= 0.8);
+  const fb = first(back), fn = first(nose);
+  document.getElementById("chart-caption").textContent = "Set back, the camera measures 80% of the foothold from " + (fb ? Math.round(fb[0]) + " mm above the deck" : "no height tested") +
+    ". At the nose tip it needs " + (fn ? Math.round(fn[0]) + " mm" : "more than " + Math.round(nEnd[0]) + " mm") + ". The open circle is the built head at its 25° pitch; a steeper pitch scores a little higher but does not fit under the lidar's lowest beam.";
+
+  // table view
+  const tb = document.getElementById("chart-table");
+  const cell = p => "<td class='r'>" + pct(p[1]) + "</td><td class='r'>" + pct(p[2]) + "</td><td class='r'>" + pct(p[3]) + "</td><td class='r'>" + p[4] + "°</td>";
+  tb.innerHTML = "<thead><tr><th class='r'>Lens above deck</th><th class='r'>Set back: flat</th><th class='r'>3 cm</th><th class='r'>6 cm</th><th class='r'>Pitch</th>" +
+    "<th class='r'>Nose tip: flat</th><th class='r'>3 cm</th><th class='r'>6 cm</th><th class='r'>Pitch</th></tr></thead><tbody>" +
+    c.back.map((p, i) => "<tr><td class='r'>" + Math.round(p[0]) + " mm</td>" + cell(p) + cell(c.nose[i]) + "</tr>").join("") + "</tbody>";
+
+  // hover
+  const cross = el("line", { class: "cross", y1: T + 30, y2: H - B, visibility: "hidden" }); svg.append(cross);
+  const show = evt => {
+    const r = svg.getBoundingClientRect(), px = (evt.clientX - r.left) / r.width * W;
+    let i = 0; back.forEach((p, k) => { if (Math.abs(X(p[0]) - px) < Math.abs(X(back[i][0]) - px)) i = k; });
+    const a = c.back[i], b = c.nose[i];
+    cross.setAttribute("x1", X(a[0])); cross.setAttribute("x2", X(a[0])); cross.setAttribute("visibility", "visible");
+    tip.innerHTML = "<strong>Lens " + Math.round(a[0]) + " mm above the deck</strong><br>Set back: " + pct(a[3]) + " at " + a[4] + "° down<br>Nose tip: " + pct(b[3]) + " at " + b[4] + "° down";
+    const top = Math.min(Y(a[3]), Y(b[3]), H - B - 70);
+    tip.style.left = Math.min(Math.max(X(a[0]) / W * r.width, 110), r.width - 110) + "px"; tip.style.top = (Math.max(top, 96) / H * r.height - 12) + "px"; tip.hidden = false;
+  };
+  svg.addEventListener("pointermove", show);
+  svg.addEventListener("pointerdown", show);
+  svg.addEventListener("pointerleave", () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); });
+})();
+
+// ---- lidar --------------------------------------------------------------------------------------------------
+(function lidar() {
+  const L = DATA.check.lidar, a = L.robot_alone, band = a.share_by_band;
+  const p1 = v => (v * 100).toFixed(1) + "%";
+  document.getElementById("lidar-text").textContent = "They block " + p1(a.share_of_view) + " of it, all more than " + Math.abs(a.highest_blocked_elevation_deg) +
+    "° below horizontal: " + pct(band["-7 to -4 deg"]) + " of the band from 7° to 4° below horizontal, and " + pct(band["-4 to 0 deg"]) +
+    " of the band from 4° below up to horizontal. " + (L.added_by_head < 0.0005 ? "The head itself adds nothing: the plate's highest point is " +
+    (-L.highest_elevation_seen_from_lidar_deg.plate - 7).toFixed(1) + "° under the lowest beam, and the camera's top " + DATA.head.clearances.camera_top_below_lidar_lowest_beam.corners.toFixed(1) + " mm under it."
+      : "The head adds " + p1(L.added_by_head) + ", at the very bottom of the view.") +
+    " Straight ahead, the lowest beam reaches the ground 1.83 m from the body centre, well inside the ground the camera already measures.";
+  const rows = DATA.lidar.map((e, i) => "<tr" + (i === 0 ? " class='is-pick'" : "") + "><td>" + e.h.toFixed(2) + " m" + (i === 0 ? ", on the deck plate (built)" : (i === DATA.lidar.length - 1 ? ", first version on 80 mm posts" : "")) +
+    "</td><td class='r'>" + e.above_deck_mm + " mm</td><td class='r'>" + p1(e.share) + "</td><td class='r'>" + (e.highest == null ? "<span class='clear'>nothing blocked</span>" : Math.abs(e.highest) + "° below horizontal") + "</td></tr>").join("");
+  document.getElementById("lidar-table").innerHTML = "<thead><tr><th>Optical origin above ground</th><th class='r'>Above the deck</th><th class='r'>View blocked</th><th class='r'>Highest blocked ray</th></tr></thead><tbody>" + rows + "</tbody>";
+})();
+
+// ---- plate and cables -----------------------------------------------------------------------------------------
+(function plate() {
+  const h = DATA.head, r = h.rules, c = h.clearances, k = DATA.check.clearance_mm, lv = DATA.cables.livox, ub = DATA.cables.usb;
+  const swing = k.to_legs_over_full_hip_swing;
+  fact("plate-facts", [
+    ["Plate", "5052 H32, 3.175 mm, " + Math.round(h.plate_mass_g) + " g"], ["Plate, flat", h.flat_size[0].toFixed(0) + " × " + h.flat_size[1].toFixed(0) + " mm"],
+    ["Bends", "front end " + h.bends[0].angle_deg + "° up, two tabs 90° down"], ["Side panel change", "4 × Ø" + h.side_panel.hole_diameter + " mm for M3 PEM nuts"],
+    ["Plate to side panels", "4 × M3 × 10 button head"], ["Tab on the side wall", h.flange.width.toFixed(0) + " mm wide, " + (h.flange.length_from_outside_of_bend - h.plate_top_above_deck).toFixed(0) + " mm below the deck"],
+    ["Livox cable", (lv.length_as_sold / 1000).toFixed(1) + " m, " + lv.plug.length + " mm M12 plug"], ["Camera cable", (ub.length_as_sold / 1000).toFixed(0) + " m USB-C to USB-A"],
+    ["Tab to the nearest leg", swing.plate.mm.toFixed(0) + " mm"], ["Camera to the nearest leg", swing.camera.mm.toFixed(0) + " mm"],
+    ["Lidar to the nearest leg", swing.lidar.mm.toFixed(0) + " mm"], ["Camera top under the lidar's beam", c.camera_top_below_lidar_lowest_beam.corners.toFixed(1) + " mm"],
+  ]);
+  const row = (name, limit, value) => "<tr><td>" + name + "</td><td class='r'>" + limit + "</td><td class='r'>" + value + "</td></tr>";
+  document.getElementById("rules-table").innerHTML = "<thead><tr><th>SendCutSend rule</th><th class='r'>Limit</th><th class='r'>This design</th></tr></thead><tbody>" +
+    row("Formed flange length", "at least " + r.min_formed_flange + " mm", r.side_flange.toFixed(1) + " mm and " + r.tab_flange.toFixed(1) + " mm") +
+    row("Channel: distance between the two tabs", "at least " + r.channel_base_needed.toFixed(0) + " mm (twice the flange)", r.channel_base.toFixed(0) + " mm") +
+    row("Cut features from a bend centreline", "at least " + r.half_die.toFixed(1) + " mm", Math.min(r.nearest_shelf_hole_edge_to_tongue_bend_centre, r.flange_hole_edge_to_bend_centre).toFixed(1) + " mm") +
+    row("Hole diameter", "at least " + r.thickness.toFixed(2) + " mm", r.min_hole_diameter.toFixed(1) + " mm") +
+    row("Hole edge to part edge", "at least " + r.hole_to_edge_rule.toFixed(2) + " mm", r.min_hole_edge_to_part_edge.toFixed(1) + " mm") +
+    row("Side panel: new hole edge to its bend line", "at least " + r.half_die.toFixed(1) + " mm", h.side_panel.hole_edge_to_bend_line.toFixed(1) + " mm") + "</tbody>";
+  const cam = DATA.check.camera["with the head in place"];
+  fact("check-facts", [
+    ["Deck top above ground", DATA.deck.toFixed(3) + " m"], ["Belly above ground", "0.091 m"], ["Body front ahead of centre", "0.225 m"],
+    ["Front footholds", "±" + Math.abs(DATA.foothold[0]).toFixed(3) + " m, " + (DATA.foothold[1] - 0.02).toFixed(3) + " m ahead"],
+    ["Lens ahead of centre", (h.lens.y / 1000).toFixed(3) + " m"], ["Lens above ground", (h.lens.above_ground / 1000).toFixed(4) + " m"],
+    ["Lidar axis ahead of centre", (h.lidar_axis_y / 1000).toFixed(3) + " m"], ["Lidar top above ground", (h.heights_above_ground.lidar_top / 1000).toFixed(3) + " m"],
+    ["Camera view starts ahead of the lens", cam.near_m.toFixed(3) + " m"], ["Middle feet land after last view", cam.walked_blind_m.middle.toFixed(2) + " m"],
+    ["Rear feet land after last view", cam.walked_blind_m.rear.toFixed(2) + " m"], ["Model mass without the head", "8.11 kg"],
+  ]);
+})();
+</script>
