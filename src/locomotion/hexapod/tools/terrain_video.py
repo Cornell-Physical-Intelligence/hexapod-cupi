@@ -177,6 +177,9 @@ def record_video(argv):
 
     from locomotion.scripts import cli, play
 
+    # Isaac Lab's AppLauncher.add_app_launcher_args calls parse_known_args() on sys.argv, which still holds this
+    # tool's own options; give it the play command line alone.
+    sys.argv = [sys.argv[0], *argv[split + 1 :]]
     args = play.parse_args(argv[split + 1 :])
     declaration = {
         "schema": RECORD_SCHEMA,
