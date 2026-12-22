@@ -21,6 +21,7 @@ from locomotion.evaluation.checkpoint import configuration
 from locomotion.robots.hexapod import KD
 from locomotion.robots.rs05 import STIFFNESS_NM_PER_RAD
 from locomotion.spark.sources import source_files
+from locomotion.surrogate.front import front_action
 from locomotion.surrogate.train import (
     build_wrapper,
     process_threads,
@@ -56,6 +57,12 @@ BOUNDS_SCOPE = (
     "holds it within 0.1 mrad, and the touchdown model alone lets it exceed the speed limit."
 )
 REST_CONTROLS = 300
+FRONT_FRAME = {
+    "name": "front",
+    "scope": "The policy maps a positive forward command toward body +Y. "
+    "The trace retains the physical pose, joints, toes, actions, and observations. "
+    "The route follower and requirements judge use the legacy heading, body -Y.",
+}
 
 
 class DeterministicPolicy:
@@ -527,6 +534,13 @@ def build_parser():
         help="Keep the 400 Hz captures of the consensus runs (about 15 MB per case).",
     )
     parser.add_argument(
+        "--frame",
+        choices=["legacy", "front"],
+        default="legacy",
+        help="legacy: the policy's own frame, forward body -Y. front: forward body +Y, the sensor "
+        "end, through locomotion/surrogate/front.py.",
+    )
+    parser.add_argument(
         "--threads", type=int, default=2, help="Torch threads for this process (1 to 6)."
     )
     return parser
@@ -559,6 +573,7 @@ def source_identity():
         "surrogate_files": {
             p.name: sha(p) for p in sorted(Path(__file__).resolve().parent.glob("*.py"))
         },
+        "contract_files": {p.name: sha(p) for p in sorted((ROOT / "src/contracts").glob("*.py"))},
         "model_sha256": sha(DEFAULT_MODEL),
         "stance_sha256": sha(DEFAULT_STANCE),
         "geometry_sha256": sha(DEFAULT_GEOMETRY),
@@ -641,6 +656,7 @@ def evaluate_checkpoint(args):
             "pass --no-contact-consensus"
         )
     plan, scope = ({}, None) if args.no_contact_consensus else contact_variants(contact, condition)
+    front = getattr(args, "frame", "legacy") == "front"
     record_path = args.checkpoint.with_suffix(".json")
     record = json.loads(record_path.read_text()) if record_path.exists() else {"identity": {}}
     identity = record["identity"]
@@ -676,6 +692,8 @@ def evaluate_checkpoint(args):
     options = wrapper_options(config)
     if args.observation_scaling is not None:
         options["observation_scaling"] = args.observation_scaling
+    if front and options.get("destination_input", "none") != "none":
+        raise ValueError("--frame front does not turn destination inputs")
     scaling = options.get("observation_scaling", "none")
     args.output.mkdir(parents=True, exist_ok=False)
     (args.output / "videos").mkdir()
@@ -707,6 +725,10 @@ def evaluate_checkpoint(args):
             from locomotion.amp.networks import actor_observation
 
             observations.update(actor_observation(wrapped.current["obs"]))
+        adapter = getattr(wrapped, "policy_for_evaluation", None)
+        if front and adapter is not None:
+            env.close()
+            raise ValueError("--frame front needs the standard policy path, not the wrapper's")
         actor, _ = algorithms.load_actor(checkpoint, config, observations, "cpu")
         # A wrapper that changes the action or observation path can supply its own deterministic policy.
         deterministic = DeterministicPolicy(
@@ -716,7 +738,7 @@ def evaluate_checkpoint(args):
             velocity_input_gain=args.velocity_input_gain,
             action_mean2=args.action_mean2,
             action_delay=getattr(args, "action_delay", 0),
-            adapter=getattr(wrapped, "policy_for_evaluation", None),
+            adapter=adapter,
         )
         renderer = Renderer(env, view=args.view) if videos else None
         loads = FootLoad(env) if record_loads else None
@@ -755,8 +777,10 @@ def evaluate_checkpoint(args):
                     )
                 if int(env.episode_steps[0]) % 2 == 0:
                     writers[case].add()
-            return deterministic(observation)
+            return front_action(deterministic, observation) if front else deterministic(observation)
 
+        if front:
+            (directory / "frame.json").write_text(json.dumps(FRONT_FRAME, indent=2) + "\n")
         summary = evaluation.run_cases(
             env,
             policy,
@@ -786,7 +810,10 @@ def evaluate_checkpoint(args):
                 "physical_bounds", {"native_capture_or_original_physical_bounds": BOUNDS_SCOPE}
             ).update(speed)
         env.close()
-        return summary, rows, writers, loads, deterministic.record(options)
+        policy_path = deterministic.record(options)
+        if front:
+            policy_path["frame"] = FRONT_FRAME
+        return summary, rows, writers, loads, policy_path
 
     summary, rows, writers, loads, policy_path = run(
         contact, selected, args.output, video, args.foot_load
