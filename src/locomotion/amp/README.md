@@ -64,7 +64,10 @@ least-squares prior/policy targets and a gradient penalty; its style reward lies
 in [0,1]. The online penalty differentiates standardized prior inputs.
 
 You select `--learner amp` in the native scripts or `spark/prepare.py`. The MLP
-comparison supports the gait clock and wrapper settings. `--networks
+comparison supports the gait clock and wrapper settings, and it starts from the
+`c48_long` recipe as PPO does. `--schedule-reward off` trains without the
+contact-schedule, swing-travel and yaw-gate pay; an MLP policy then needs no
+gait clock, so `--gait-clock 0` leaves the gait to the motion prior. `--networks
 paper` selects the retained encoder comparison and requires raw inputs without
 a gait clock or velocity noise. AMP preserves terminal next states before reset,
 uses stock PPO updates and saves discriminator, optimizer and bank identities.

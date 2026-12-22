@@ -17,8 +17,8 @@ from locomotion.spark.validation import (
     ALLOCATION_PROFILES,
     CLEANUP_MARGIN_SECONDS,
     ENTRY_POINTS,
-    LEARNER_OPTION_DEFAULTS,
     RANDOMIZATION_NAMES,
+    options_to_name,
     resolve_learner_options,
     update_limit,
     validate_deadline,
@@ -76,6 +76,7 @@ def prepare(
     steps_per_env=None,
     experiment=None,
     randomization="none",
+    schedule_reward="on",
     initialize_from=None,
     initialize_from_sha=None,
     initialize_from_declaration_sha=None,
@@ -84,7 +85,7 @@ def prepare(
     max_wall_seconds=6200,
     root=ROOT,
 ):
-    """Write a native allocation pack. PPO training and evaluation start from the named recipe; a learner
+    """Write a native allocation pack. Training and evaluation of the MLP networks start from the named recipe; a learner
     option that is not None replaces the recipe value."""
     output, remote_root, root = map(Path, (output, remote_root, root))
     if (
@@ -127,7 +128,16 @@ def prepare(
         learner_options.pop("observation_normalization"),
     )
     gait_clock = learner_options["gait_clock"]
-    if mode == "train" and networks == "mlp" and gait_clock != GAIT_CLOCK_CONTROLS:
+    if schedule_reward not in ("on", "off") or (
+        schedule_reward == "off" and (mode != "train" or experiment is not None)
+    ):
+        raise ValueError("The schedule reward is switched off for canonical training only")
+    if (
+        mode == "train"
+        and schedule_reward == "on"
+        and networks == "mlp"
+        and gait_clock != GAIT_CLOCK_CONTROLS
+    ):
         raise ValueError(f"The active reward requires the {GAIT_CLOCK_CONTROLS}-control gait clock")
     validate_deadline(mode, allocation_profile, max_wall_seconds)
     if type(max_wall_seconds) is not int:
@@ -171,11 +181,7 @@ def prepare(
         observation_normalization != "empirical" and (mode not in ("train", "evaluate"))
     ):
         raise ValueError("Observation normalization selection requires PPO training or evaluation")
-    selected_options = {
-        key: value
-        for key, value in learner_options.items()
-        if value != LEARNER_OPTION_DEFAULTS[key]
-    }
+    selected_options = options_to_name(mode, networks, learner_options)
     try:
         ppo_config(
             seed,
@@ -346,7 +352,7 @@ def prepare(
         binding["command_args"] += ["--extended-updates"]
     if mode == "probe" or (mode == "diagnostic" and randomization_record is not None):
         binding["command_args"] += ["--seed", str(seed)]
-    if mode in ("train", "evaluate") and learner == "ppo":
+    if mode in ("train", "evaluate") and networks == "mlp":
         # The flags below name each option that differs from its default, so the trainer applies no recipe.
         binding["command_args"] += ["--recipe", "none"]
     if action_mean != "unbounded":
@@ -382,6 +388,8 @@ def prepare(
         binding["command_args"] += ["--experiment", experiment]
     if randomization != "none":
         binding["command_args"] += ["--randomization", randomization]
+    if schedule_reward == "off":
+        binding["command_args"] += ["--schedule-reward", "off"]
     if initialize_from is not None:
         # Training mounts no evaluation checkpoint, so the starting checkpoint and its declaration take
         # the launcher's read-only /checkpoint mount.
@@ -411,7 +419,9 @@ def prepare(
         ]
     save(output / "binding.json", binding)
     reward_version = "4"
+    reward_task = "v4_yaw_gate" if schedule_reward == "on" else "v4_no_schedule"
     if experiment is not None:
+        reward_task = experiment
         from locomotion.omniwalk.destination_task import REWARD_VERSION as reward_version
     save(
         output / "PACK.json",
@@ -422,7 +432,7 @@ def prepare(
             "mode": mode,
             "seed": seed,
             "reward_version": reward_version,
-            "reward_task": "v4_yaw_gate" if experiment is None else experiment,
+            "reward_task": reward_task,
             "action_mean": action_mean,
             "learner": learner,
             "networks": networks,
@@ -514,6 +524,7 @@ def main():
         default="none",
         help="Step 7 declaration in locomotion/robots/randomization.py for training and standing diagnostics.",
     )
+    parser.add_argument("--schedule-reward", choices=["on", "off"], default="on")
     parser.add_argument("--initialize-from", type=Path)
     parser.add_argument("--initialize-from-sha")
     parser.add_argument("--initialize-from-declaration-sha")

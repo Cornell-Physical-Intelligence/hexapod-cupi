@@ -1,7 +1,7 @@
 """Compute the yaw-gated omnidirectional walking reward from one control's telemetry."""
 
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 import torch
 
@@ -136,6 +136,7 @@ class RewardConfig:
 
 
 REWARD_CONFIG = RewardConfig()
+NO_SCHEDULE_REWARD_CONFIG = replace(REWARD_CONFIG, schedule_weight=0.0, swing_travel_weight=0.0)
 
 
 class StrideWindow:

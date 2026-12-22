@@ -131,6 +131,34 @@ class RecipeTests(unittest.TestCase):
                         expected,
                     )
 
+    def test_a_pack_without_the_schedule_reward_needs_no_gait_clock(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "pack"
+            with self.assertRaisesRegex(ValueError, "60-control"):
+                prepare(output, REMOTE, learner="amp", gait_clock=0)
+            self.assertFalse(output.exists())
+            with self.assertRaisesRegex(ValueError, "canonical training"):
+                prepare(output, REMOTE, mode="probe", schedule_reward="off")
+            self.assertFalse(output.exists())
+            control = prepare(Path(directory) / "control", REMOTE)["command_args"]
+            args = prepare(output, REMOTE, learner="amp", gait_clock=0, schedule_reward="off")[
+                "command_args"
+            ]
+            one, two = (
+                train.parse_args(values + ["--output", "o", "--preflight-only"])
+                for values in (control, args)
+            )
+            self.assertEqual(
+                {key for key in OPTION_DEFAULTS if getattr(one, key) != getattr(two, key)},
+                {"gait_clock"},
+            )
+            self.assertEqual((one.gait_clock, one.learner, one.schedule_reward), (60, "ppo", "on"))
+            self.assertEqual((two.gait_clock, two.learner, two.schedule_reward), (0, "amp", "off"))
+            record = json.loads((output / "PACK.json").read_text())
+            self.assertEqual(
+                (record["reward_version"], record["reward_task"]), ("4", "v4_no_schedule")
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

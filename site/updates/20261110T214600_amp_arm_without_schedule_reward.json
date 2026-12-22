@@ -1,0 +1,29 @@
+{
+  "id": "20261110T214600_amp_arm_without_schedule_reward",
+  "date": "2026-11-10T21:46:00Z",
+  "title": "Let the AMP arm train without the gait clock and the schedule reward",
+  "summary": "The AMP comparison needs an arm that takes its gait from the motion prior: no gait clock input and no contact-schedule pay. Three checks refused that run, and one defect would have spoiled it without a message. Training now takes --schedule-reward off, which sets the contact-schedule and swing-travel weights to zero; the yaw gate pays a multiple of the schedule pay, so it becomes zero too, and the other reward components stay equal. The rule that an MLP policy needs the 60-control clock now applies only when the schedule reward is on, and one duplicate copy of that rule is gone. The pack step dropped the c48_long recipe for the AMP learner, so an AMP run would have trained with other rollout, noise, smoothing and rate settings than the control; the recipe now applies to the MLP networks under either learner. The pack also names a gait clock of 0, because the trainer's own default for training is 60. Three new tests cover this: AMP matches stock PPO under the recipe with the clock at 60 and at 0, the reward without the schedule drops three components and keeps the rest, and the trainer reads the two arms' packs as equal except for the clock, the learner and the reward. No run on Spark has used the option yet.",
+  "areas": [
+    "locomotion"
+  ],
+  "next": "Renew the standing admission for the current physics files, then train both arms on seeds 20260917 and 20260918 and judge each checkpoint on the 26 cases.",
+  "changes": [
+    "site/updates/20261110T214600_amp_arm_without_schedule_reward.json",
+    "src/locomotion/amp/README.md",
+    "src/locomotion/omniwalk/mdp/rewards.py",
+    "src/locomotion/omniwalk/task.py",
+    "src/locomotion/scripts/cli.py",
+    "src/locomotion/scripts/train.py",
+    "src/locomotion/spark/prepare.py",
+    "src/locomotion/spark/validation.py",
+    "src/locomotion/tests/test_amp_ppo.py",
+    "src/locomotion/tests/test_recipe.py",
+    "src/locomotion/tests/test_task.py"
+  ],
+  "evidence": [
+    "src/locomotion/tests/test_amp_ppo.py",
+    "src/locomotion/tests/test_recipe.py",
+    "src/locomotion/tests/test_task.py"
+  ],
+  "no_project_impact": false
+}
