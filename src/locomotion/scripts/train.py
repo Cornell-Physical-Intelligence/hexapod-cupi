@@ -10,7 +10,7 @@ import time
 from functools import partial
 from pathlib import Path
 
-from locomotion.omniwalk.mdp.commands import GAIT_CLOCK_CONTROLS, TaskConfig
+from locomotion.omniwalk.mdp.commands import TaskConfig
 from locomotion.scripts.cli import (
     ConfigRecord,
     add_app_arguments,
@@ -55,12 +55,6 @@ def parse_args(argv=None):
     if len({value is None for value in starting}) != 1:
         raise ValueError("A starting checkpoint needs its SHA-256 and its declaration's")
     return args
-
-
-def require_gait_clock(args):
-    """Reject an MLP policy without the gait clock that the active reward reads."""
-    if args.networks == "mlp" and args.gait_clock != GAIT_CLOCK_CONTROLS:
-        raise ValueError(f"The active reward requires the {GAIT_CLOCK_CONTROLS}-control gait clock")
 
 
 def training_wrapper(env, args, task):
@@ -189,7 +183,10 @@ def training_runner(env, args, config, identity, state, started):
     from locomotion.rl.ppo import DeviationSchedule
 
     if args.experiment is None:
-        task = TrainingTask(env, TaskConfig(seed=args.seed), args.output / "task")
+        build = (
+            TrainingTask if args.schedule_reward == "on" else TrainingTask.without_schedule_reward
+        )
+        task = build(env, TaskConfig(seed=args.seed), args.output / "task")
     else:
         from locomotion.omniwalk.destination_task import EXPERIMENTS, DestinationTrainingTask
 
@@ -201,7 +198,11 @@ def training_runner(env, args, config, identity, state, started):
         )
     metrics = TaskMetrics(task)
     wrapped = training_wrapper(env, args, task)
-    if args.networks == "mlp" and args.gait_clock != task.reward_config.schedule_period_controls:
+    if (
+        task.reward_config.schedule_weight > 0
+        and args.networks == "mlp"
+        and args.gait_clock != task.reward_config.schedule_period_controls
+    ):
         raise ValueError("The contact-schedule reward needs a gait clock of the same period")
     runner_config = copy.deepcopy(config)
     # The wrapper consumes its own options; the runner receives the stock keys.
@@ -281,7 +282,6 @@ def learn(env, session):
 
 def main(argv=None):
     args = parse_args(argv)
-    require_gait_clock(args)
     return run(args, "train", learn)
 
 

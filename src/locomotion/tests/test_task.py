@@ -146,6 +146,36 @@ class ActiveTaskTests(unittest.TestCase):
         actual = reward.measured_reward(values, commands, terminated, reward.REWARD_CONFIG, 0.1)
         self.exact(actual, expected)
 
+    def test_no_schedule_reward_drops_the_three_schedule_terms_and_keeps_the_rest(self):
+        generator = torch.Generator().manual_seed(20260917)
+        commands = torch.tensor(command_bank(TaskConfig()) + [[0.0, 0.0, 0.0]])
+        n = len(commands)
+        values = telemetry(commands)
+        for key, value in list(values.items()):
+            if value.is_floating_point() and key not in ("command", "root_pose_xyzw"):
+                values[key] = torch.randn(value.shape, generator=generator)
+        values.update(
+            gate_yaw_rate_rad_s=torch.randn(n, generator=generator),
+            stride_velocity_nav=torch.randn(n, 3, generator=generator),
+            stride_touchdown=torch.rand(n, 6, generator=generator) > 0.5,
+            stride_displacement_nav=torch.randn(n, 6, 2, generator=generator),
+        )
+        values["scheduled_swing"] = torch.tensor(reward.TRIPOD_A).expand(n, 6)
+        terminated = torch.zeros(n, dtype=torch.bool)
+        on, off = (
+            reward.measured_reward(values, commands, terminated, config, 0.1)[1]
+            for config in (reward.REWARD_CONFIG, reward.NO_SCHEDULE_REWARD_CONFIG)
+        )
+        dropped = {"gait_schedule", "swing_travel", "schedule_yaw_gate"}
+        self.assertLessEqual(dropped, set(on))
+        for name in on:
+            with self.subTest(component=name):
+                if name in dropped:
+                    self.assertTrue(on[name].any())
+                    self.assertFalse(off[name].any())
+                else:
+                    self.assertTrue(torch.equal(off[name], on[name]))
+
     def test_terminal_rows_keep_the_final_command_until_selected_reset(self):
         env = GaitDouble(3)
         original = env.step

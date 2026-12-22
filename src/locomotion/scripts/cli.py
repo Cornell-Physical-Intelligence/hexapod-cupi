@@ -139,6 +139,13 @@ def add_common_arguments(parser):
         help="Step 7 declaration in locomotion/robots/randomization.py for training and standing diagnostics; each reset redraws "
         "that replica. Evaluation runs the nominal robot and records the checkpoint's declaration.",
     )
+    parser.add_argument(
+        "--schedule-reward",
+        choices=["on", "off"],
+        default="on",
+        help="off trains without the contact-schedule, swing-travel and yaw-gate pay, and so "
+        "without the need for a gait clock.",
+    )
 
 
 def add_learner_arguments(parser):
@@ -149,8 +156,9 @@ def add_learner_arguments(parser):
         "--recipe",
         choices=[*RECIPES, "none"],
         default="c48_long",
-        help="Learner options of PPO training and evaluation (%(default)s by default) from omniwalk/agents/"
-        "rsl_rl_ppo_cfg.py; option flags replace its values. Other runs and the recipe none keep the defaults.",
+        help="Learner options of training and evaluation with the MLP networks (%(default)s by default) from "
+        "omniwalk/agents/rsl_rl_ppo_cfg.py; option flags replace its values. Other runs and the recipe none "
+        "keep the defaults.",
     )
     parser.add_argument(
         "--action-mean",
@@ -322,6 +330,8 @@ def validate(args):
     ):
         raise ValueError("An experiment applies to PPO training and evaluation")
     validate_randomization(args.mode, args.randomization)
+    if args.schedule_reward == "off" and (args.mode != "train" or args.experiment is not None):
+        raise ValueError("The schedule reward is switched off for canonical training only")
     if args.video_case is not None and args.mode != "evaluate":
         raise ValueError("A video case applies to an evaluation")
     if args.episode_seconds != 20.0 and (
@@ -391,7 +401,7 @@ def build_identity(args, cfg, metadata):
         "adapter_sha256": sha(SOURCE / "rl/wrapper.py"),
         "entry_sha256": sha(SOURCE / "scripts/train.py"),
         "reward_version": "4",
-        "reward_task": "v4_yaw_gate",
+        "reward_task": "v4_yaw_gate" if args.schedule_reward == "on" else "v4_no_schedule",
         "learner": args.learner,
         "networks": args.networks,
     }

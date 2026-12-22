@@ -12,6 +12,7 @@ from locomotion.omniwalk.mdp.commands import TaskConfig, command_bank
 from locomotion.omniwalk.mdp.frames import inverse_rotate, navigation
 from locomotion.omniwalk.mdp.rewards import (
     CONTROL_DT_S,
+    NO_SCHEDULE_REWARD_CONFIG,
     REWARD_CONFIG,
     REWARD_VERSION,
     SCHEMA,
@@ -74,6 +75,11 @@ class TrainingTask:
             if path.exists() and path.read_text() != content:
                 raise ValueError("Existing task definition differs")
             path.write_text(content)
+
+    @classmethod
+    def without_schedule_reward(cls, env, config=None, output_dir=None):
+        """Build the task with no contact-schedule, swing-travel or yaw-gate pay."""
+        return cls(env, config, output_dir, NO_SCHEDULE_REWARD_CONFIG)
 
     def reset(self, indices=None):
         selected = self._indices(indices)

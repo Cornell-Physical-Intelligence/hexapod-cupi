@@ -109,10 +109,21 @@ OPTION_DEFAULTS = {
 }
 
 
+def options_to_name(mode, networks, options):
+    """Return the learner options that differ from the trainer's own defaults for this mode."""
+    defaults = {**LEARNER_OPTION_DEFAULTS, "gait_clock": default_gait_clock(mode, networks)}
+    return {
+        key: value
+        for key, value in options.items()
+        if value != LEARNER_OPTION_DEFAULTS[key] or value != defaults[key]
+    }
+
+
 def resolve_learner_options(recipe, mode, learner, networks, options):
-    """Return every learner option of a run: PPO training and evaluation start from the recipe, other runs
-    from the defaults, and each option that is not None replaces the start value."""
-    if mode not in ("train", "evaluate") or learner != "ppo":
+    """Return every learner option of a run: training and evaluation of the MLP networks start from the
+    recipe under either learner, other runs from the defaults, and each option that is not None replaces
+    the start value."""
+    if mode not in ("train", "evaluate") or networks != "mlp":
         recipe = "none"
     explicit = {key: value for key, value in options.items() if value is not None}
     return {

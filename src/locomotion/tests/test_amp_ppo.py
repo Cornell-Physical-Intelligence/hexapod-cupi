@@ -1,6 +1,7 @@
 """Online AMP learner: dataset binding, transition pairing, style reward, PPO parity and checkpoints."""
 
 import copy
+import inspect
 import json
 import shutil
 import subprocess
@@ -142,6 +143,24 @@ class TaskDouble:
     def step(self, action):
         output = self.env.step(action, self.terminate_next)
         self.terminate_next = None
+        return output
+
+
+class CommandTaskDouble(TaskDouble):
+    """TaskDouble whose inputs carry the command: each row holds it, and row 0 changes at its second control."""
+
+    def __init__(self, n=3, seed=0, noise=0.5):
+        super().__init__(n, seed, noise)
+        self.commands = torch.zeros(n, 3)
+
+    def step(self, action):
+        self.episode_steps = self.episode_steps + 1
+        if int(self.episode_steps[0]) == 2:
+            self.commands = self.commands.clone()
+            self.commands[0] = torch.tensor([0.05, 0.0, 0.0])
+        output = super().step(action)
+        for key in ("obs", "critic"):
+            output[key][:, 210:213] = self.commands
         return output
 
 
@@ -411,6 +430,51 @@ class LearnerTests(unittest.TestCase):
             stock.critic.state_dict().items(), ours.critic.state_dict().items()
         ):
             torch.testing.assert_close(a, b, rtol=0, atol=0, msg=name)
+
+    def test_parity_with_stock_ppo_under_the_c48_long_recipe(self):
+        """The AMP learner with the style reward off equals PPO under each option of the recipe, with the gait
+        clock and without it (issue 50: arm 1 keeps the clock, arm 2 trains without it). One command changes
+        during the rollout, so the command bootstrap runs."""
+        off = AMPConfig(style_weight=0.0, discriminator_updates=0)
+        for pack in ({}, {"gait_clock": 0, "schedule_reward": "off"}):
+            with self.subTest(pack=pack):
+                with tempfile.TemporaryDirectory() as directory:
+                    argv = prepare(Path(directory) / "pack", REMOTE, learner="amp", **pack)[
+                        "command_args"
+                    ]
+                parsed = train.parse_args(argv + ["--output", "o", "--preflight-only"])
+                options = {
+                    key: getattr(parsed, key)
+                    for key in inspect.signature(ppo_config).parameters
+                    if key not in ("seed", "destination_input")
+                }
+                self.assertEqual(options["gait_clock"], pack.get("gait_clock", 60))
+                stock_config = ppo_config(3, **options)
+                ours_config = amp_ppo_config(3, amp_config=off, **options)
+                wrapper = stock_config["environment_wrapper"]
+                self.assertEqual(ours_config["environment_wrapper"], wrapper)
+                torch.manual_seed(11)
+                stock = construct(stock_config, OmniVecEnv(CommandTaskDouble(seed=7), **wrapper))
+                stock_losses = synthetic_rollout(
+                    stock, OmniVecEnv(CommandTaskDouble(seed=9), **wrapper)
+                )
+                torch.manual_seed(11)
+                ours = construct(ours_config, AMPVecEnv(CommandTaskDouble(seed=7), **wrapper))
+                self.assertIsInstance(ours, AMPPPO)
+                our_losses = synthetic_rollout(
+                    ours, AMPVecEnv(CommandTaskDouble(seed=9), **wrapper)
+                )
+                for key in ("value", "surrogate", "entropy"):
+                    self.assertAlmostEqual(stock_losses[key], our_losses[key], places=6)
+                self.assertEqual(ours.learning_rate, stock.learning_rate)
+                torch.testing.assert_close(
+                    ours.storage.actions, stock.storage.actions, rtol=0, atol=0
+                )
+                for mine, theirs in ((ours.actor, stock.actor), (ours.critic, stock.critic)):
+                    for (name, a), (_, b) in zip(
+                        theirs.state_dict().items(), mine.state_dict().items()
+                    ):
+                        torch.testing.assert_close(a, b, rtol=0, atol=0, msg=name)
 
     def test_style_weight_scales_the_reward_the_learner_stores(self):
         for weight in (0.0, 1.0, 2.5):
